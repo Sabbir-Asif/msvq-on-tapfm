@@ -227,8 +227,6 @@ def main(args):
         tilesize=args.tilesize,
         target_list=args.target_list,
     )
-    if args.max_slides:
-        dataset.dfs = dataset.dfs.head(args.max_slides).reset_index(drop=True)
     loader = dataset.get_dataloader()
     os.makedirs(args.outdir, exist_ok=True)
 
@@ -315,7 +313,6 @@ def get_args_parser():
     p.add_argument('--restart_every', type=int, default=100, help='Dead-code restart period in steps')
     p.add_argument('--restart_thresh', type=float, default=0.01, help='Usage EMA below which a code is dead')
     p.add_argument('--grad_scaler_init', type=float, default=1024, help='Initial GradScaler scale of the ViT backward')
-    p.add_argument('--max_slides', type=int, default=None, help='Debug: train on the first N slides only')
     return p
 
 

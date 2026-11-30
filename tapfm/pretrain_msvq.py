@@ -1,7 +1,7 @@
 """Stage 0 of TAPFM-MSVQ (TAPFM_MSVQ_SPEC.md §6).
 
 Pretrains the tokenizer (MLP encoder, multi-scale quantizer, decoder) and the cell embedding psi on frozen
-ViT patch tokens, using only the fold's training slides (set == 'train').
+ViT patch tokens of the fold's train slides (set == 'train'); its val and test slides are never used.
 
 Outputs (under --outdir):
   stage0_log.csv       every 50 steps: epoch, step, lr and the means of the losses since the previous row
@@ -70,7 +70,6 @@ def get_args_parser():
     # misc
     p.add_argument('--seed', type=int, default=1634)
     p.add_argument('--use_amp', type=int, default=1)
-    p.add_argument('--max_slides', type=int, default=None, help='Debug: use the first N training slides')
     p.add_argument('--gpu', type=int, default=None)
     return p
 
@@ -169,8 +168,6 @@ def main(args):
     scales = tuple(args.scales)
 
     dataset = make_dataset(args, k=args.tiles_per_slide, seed=1634)
-    if args.max_slides:
-        dataset.dfs = dataset.dfs.head(args.max_slides).reset_index(drop=True)
     loader = dataset.get_dataloader()
 
     msvq_model = msvq_lib.MSVQ(D, args.code_dim, args.codebook_size, scales, G, args.vq_beta, args.phi,

@@ -504,7 +504,7 @@ def test_cli_defaults_are_the_pipeline_settings():
     a = training_tapfm.get_args_parser().parse_args(['--splits_csv_path', 'm.csv', '--tile_coords_csv_path', 'c.csv',
                                                      '--slides_dir_path', 's', '--outdir', 'o', '--msvq_ckpt', 'k.pth'])
     assert (a.tau, a.lam, a.tile_score, a.patch_score) == (0.1, 1.0, 'pyramid', None)
-    assert (a.vq_lr, a.rec_tiles, a.grad_scaler_init, a.max_slides) == (1e-5, 8, 1024, None)
+    assert (a.vq_lr, a.rec_tiles, a.grad_scaler_init) == (1e-5, 8, 1024)
     assert (a.nepochs, a.lr, a.k_per_gpu, a.tilesize, a.save_freq) == (20, 1e-6, 48, 224, 5)
     assert (a.use_amp, a.use_8bit_adam, a.grad_checkpointing, a.target_list) == (1, 1, 1, ['FGFR3_Binary'])
 

@@ -7,8 +7,8 @@
 > - H-Optimus-0 is the only ViT (no `--pfm`).
 > - The ViT's GradScaler is saved in `checkpoint_tile.pth`, not `checkpoint_vq.pth` (§7.5).
 > - Inference reads the targets from the checkpoint.
-> - The run scripts are `run_cv_blca.sh` (§9; `SMOKE=1` runs the §11 smoke checks) and `run_inference_blca.sh`
->   (inference on its own for the trained folds).
+> - The run scripts are `run_pretrain_blca.sh` (Stage 0 for the five folds, on train slides), `run_cv_blca.sh`
+>   (§9; Stage 1 and inference) and `run_inference_blca.sh` (inference on its own for the trained folds). There are no smoke or debug flags.
 >
 > Commands are in `quickstart.md`, details in `README.md`, and the record of every change in `MSVQ_IMPL_PROGRESS.md`.
 
@@ -23,7 +23,7 @@ this spec wins; report the disagreement.
   **numerically identical** to today's behaviour.
 - The method has three parts:
   1. **Stage 0**, a new script, `tapfm/pretrain_msvq.py`. It pretrains the tokenizer (encoder, multi-scale quantizer,
-     decoder) and the cell embedding ψ on frozen H-Optimus-0 patch tokens, using the fold's training slides only.
+     decoder) and the cell embedding ψ on frozen H-Optimus-0 patch tokens, using the fold's train slides only.
   2. **Stage 1**, in `tapfm/training_tapfm.py`. This is TAPFM fine-tuning: the classifier reads multi-scale quantized
      patch features pooled with patch attention scores, the ViT is updated by the generalized TAL, and the tokenizer
      keeps training on reconstruction + VQ losses.
@@ -46,7 +46,7 @@ this spec wins; report the disagreement.
 | 3 | Multi-scale scores | Average-pool α with the same pooling as the features. Within a tile, cell weight = cell's share of the tile's total score. 1×1 cell = tile score `ã_i = mean_p α_{i,p}` → TAPFM `a = softmax(minmax(ã)/τ)` across tiles. `--tile_score cls` uses TAPFM's original CLS score instead. |
 | 4 | Where scores multiply | After quantization, as pooling weights. |
 | 5 | Classifier input | MSVQ branch only. The CLS feature is not used by the classifier. |
-| 6 | Tokenizer pretraining | Stage 0 per fold, `set == 'train'` slides only, ViT frozen. |
+| 6 | Tokenizer pretraining | Stage 0 per fold, `set == 'train'` slides only (val and test never touched), ViT frozen; its own script, run before Stage 1. |
 | 7 | Tokenizer in Stage 1 | Keeps training on `L_rec + L_vq` (lr 1e-5). It is never updated by `L_agg`, but `L_agg`'s gradient flows through it to the ViT. |
 
 ## 2. Notation and shapes
@@ -270,12 +270,12 @@ CLI (defaults in parentheses):
 - **Loss weights:** `--rec_weight` (1), `--vq_weight` (1), `--align_weight` (1).
 - **Codebook init and restarts:** `--init_slides` (16), `--init_tiles_per_slide` (64), `--kmeans_iters` (10),
   `--kmeans_max_vectors` (200000), `--restart_every` (100), `--restart_warmup` (200), `--restart_thresh` (0.01).
-- **Misc:** `--seed` (1634), `--use_amp` (1), `--max_slides` (None, debug), `--gpu`.
+- **Misc:** `--seed` (1634), `--use_amp` (1), `--gpu`.
 
 Procedure:
 1. **Seeds and ViT.** Seed torch, numpy and random. `model = get_pfm(pfm).to(dev).eval().requires_grad_(False)`.
 2. **Dataset.** `SlideSequentialDataset(k=tiles_per_slide, set_type='train', drop=0.0, pfm=pfm, ...)`; call
-   `dataset.makeData(epoch)` every epoch. Truncate `dataset.dfs` to `max_slides` when that flag is given.
+   `dataset.makeData(epoch)` every epoch.
 3. **Modules.** `MSVQ`, `MSVQDecoder` and `MSVQHead(n_classes=1)` (only `psi` is used here), plus
    `align = nn.Linear(S*E, D)`.
 4. **Codebook init.**
@@ -320,7 +320,7 @@ Procedure:
 - `--lam`: default 1.0. Baseline: `total_loss = tile_loss + args.lam * aloss_innerproduct`.
 - `--vq_lr` (1e-5), `--rec_tiles` (8), `--rec_weight` (1.0), `--vq_weight` (1.0).
 - `--restart_every` (100), `--restart_thresh` (0.01).
-- `--grad_scaler_init` (1024), `--max_slides` (None, debug).
+- `--grad_scaler_init` (1024).
 
 ### 7.2 Setup when `method == 'tapfm_msvq'`
 - **Tile model.** `setup_encoder` as today, except: skip `tile_model.set_grad_checkpointing(True)`, and store
@@ -460,13 +460,12 @@ but keep `reg_tokens=4`.
 ## 11. Acceptance on the GPU machine
 
 1. **Tests.** `python -m pytest tapfm/tests -q`: all pass.
-2. **Stage-0 smoke.** `pretrain_msvq.py --max_slides 4 --epochs 1` on fold 0. Losses must fall over the epoch. Report
-   `usage_pct`; if it is below 20 %, stop and report.
-3. **Stage-1 smoke.** `training_tapfm.py --method tapfm_msvq --max_slides 3 --nepochs 1`. After each slide, print
-   `torch.cuda.max_memory_allocated()`. If it exceeds 15.5 GB, rerun with `--k_per_gpu 40` and record that. All losses
-   must be finite, `G_H` non-zero, and the scaler scale ≥ 1 after 10 steps.
-4. **Fold 0.** Run Stage 0 + Stage 1 + inference on fold 0 and compare with the TAPFM baseline on fold 0 using
-   `aggregate_cv.py`. Then run all folds with `METHOD=tapfm_msvq ./run_cv_blca.sh`.
+2. **Stage 0.** `bash run_pretrain_blca.sh` (all five folds). Losses must fall over the epochs and `usage_pct`
+   (`stage0_epochs.csv`) must be at least 20 %; if it is lower, stop and report.
+3. **Stage 1 and inference.** `bash run_cv_blca.sh`. Print `torch.cuda.max_memory_allocated()` after each slide. If it
+   exceeds 15.5 GB, rerun with `--k_per_gpu 40` and record that. All losses must be finite, `G_H` non-zero, and the
+   scaler scale ≥ 1.
+4. **Fold 0.** Compare fold 0 with the TAPFM baseline on fold 0 using `aggregate_cv.py`; the five folds are the comparison.
 
 ## 12. Defaults and where each value comes from
 

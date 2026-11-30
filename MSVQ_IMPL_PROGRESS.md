@@ -15,7 +15,8 @@ with the earlier uncommitted BLCA edits). The tree from before the cleanup is in
 | `tapfm/inference_blca.py` | inference and checkpoint selection |
 | `tapfm/utils_tapfm.py` | `get_pfm` (H-Optimus-0), `SlideSequentialDataset`, `WeightedCrossEntropyMILLoss`, `restart_from_checkpoint`, `save_checkpoints`, metrics |
 | `tapfm/tests/test_msvq.py` | T1–T12 plus checks against the worked examples in `resources/tapfm_msvq_math.html` §2, §3, §5, §10 (41 tests) |
-| `run_cv_blca.sh` | the experiment: 5-fold CV (Stage 0 per fold, Stage 1, inference, then `aggregate_cv.py`); `SMOKE=1` runs the §11 smoke checks on fold 0 |
+| `run_pretrain_blca.sh` | Stage 0 for the 5 folds, on each fold's train slides; run first |
+| `run_cv_blca.sh` | the experiment: 5-fold CV (Stage 1, inference, then `aggregate_cv.py`); needs each fold's Stage-0 checkpoint |
 | `run_inference_blca.sh` | inference on its own for the CV folds that have checkpoints, then `aggregate_cv.py` |
 
 ## Verified here (CPU, torch 2.15, timm 1.0.31)
@@ -70,3 +71,5 @@ Cleanup (user request "keep only the code our new pipeline needs"):
 - Stage 0's training dataset uses seed 1634 (dataset default) whatever `--seed` is.
 - The last ViT block is not checkpointed (spec §5.2); if K=48 runs out of memory, checkpointing it is an option besides K=40.
 - The CLS-score ablation repeats Stage 0, which equals the main run's; `README.md` says how to reuse the main run's.
+- Stage 0 split out (user request): `run_pretrain_blca.sh` runs it for the five folds on each fold's **train** slides only (val and test never used; train + val was tried first and dropped: val picks the Stage-1 checkpoint, so the tokenizer should not have seen it); `run_cv_blca.sh` now runs only Stage 1 and inference and stops if a fold's `msvq_stage0.pth` is missing. `STAGE0_ARGS` is gone (extra arguments go to the script's Python call) — none.
+- Smoke and debug code removed (user request): `SMOKE=1`, `--max_slides` in `pretrain_msvq.py`, `training_tapfm.py` and `inference_blca.py`, and the README "Checks" smoke settings. The two dry-run and CPU smoke results above (before this change) are history — none.

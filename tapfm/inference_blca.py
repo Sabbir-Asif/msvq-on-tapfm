@@ -121,8 +121,6 @@ def evaluate_set(tile_model, head, msvq_model, cfg, manifest, coords, args, tran
     """Predict every slide of one set. Returns (per-slide predictions, metrics, per-tile scores)."""
     targets = cfg['targets']
     df = manifest[manifest.set == set_type].reset_index(drop=True)
-    if args.max_slides:
-        df = df.head(args.max_slides)
     preds, labels, slide_ids, tile_scores = [], [], [], []
     t0 = time.time()
     for i, row in df.iterrows():
@@ -166,7 +164,6 @@ def main():
     ap.add_argument('--seed', type=int, default=1634)
     ap.add_argument('--use_amp', type=int, default=1)
     ap.add_argument('--sets', nargs='+', default=['val', 'test'])
-    ap.add_argument('--max_slides', type=int, default=None, help='Debug: limit slides per set')
     ap.add_argument('--save_scores', action='store_true',
                     help='Write per-tile scores and 1x1 codes to scores_{set}_epochNNN.npz')
     args = ap.parse_args()

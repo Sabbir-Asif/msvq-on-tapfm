@@ -12,17 +12,18 @@ cells with patch attention scores.
 
 ## Pipeline
 
-`run_cv_blca.sh` runs the experiment. For each of the 5 cross-validation folds it runs:
+The experiment is two commands, run in this order, each over the 5 cross-validation folds:
 
-| Step | Code | Output (in the fold's folder) |
-|---|---|---|
-| Stage 0: pretrain the tokenizer (encoder, multi-scale quantizer, decoder) and ψ on frozen ViT patch tokens of the fold's training slides | `tapfm/pretrain_msvq.py` | `msvq/msvq_stage0.pth` |
-| Stage 1: fine-tune the ViT, tokenizer and head | `tapfm/training_tapfm.py` | `checkpoint_{tile,slide,vq}_NNN.pth` |
-| Inference: predict val and test with every saved checkpoint, pick the best on val AUC | `tapfm/inference_blca.py` | `inference/summary.json` |
+| Command | Step (per fold) | Code | Output (in the fold's folder) |
+|---|---|---|---|
+| `run_pretrain_blca.sh` | Stage 0: pretrain the tokenizer (encoder, multi-scale quantizer with its codebook, decoder) and ψ on frozen ViT patch tokens of the fold's **train** slides; the codebook starts from k-means | `tapfm/pretrain_msvq.py` | `msvq/msvq_stage0.pth` |
+| `run_cv_blca.sh` | Stage 1: fine-tune the ViT, tokenizer and head on the fold's train slides | `tapfm/training_tapfm.py` | `checkpoint_{tile,slide,vq}_NNN.pth` |
+| `run_cv_blca.sh` | Inference: predict val and test with every saved checkpoint, pick the best on val AUC, report its test result | `tapfm/inference_blca.py` | `inference/summary.json` |
 
-and then `aggregate_cv.py` over the folds. `SMOKE=1 bash run_cv_blca.sh` runs the same three stages on a few slides
-of fold 0, as a check before the real run. `run_inference_blca.sh` redoes only the inference step, for the folds
-that have checkpoints (for example with `--save_scores` for per-tile scores), and then `aggregate_cv.py`.
+`run_cv_blca.sh` stops if a fold's `msvq_stage0.pth` is missing, then runs `aggregate_cv.py` over the folds.
+Stage 0 sees only a fold's train slides, so the val set that picks the checkpoint and the test set stay held out of the tokenizer too.
+`run_inference_blca.sh` redoes only the inference step, for the folds that have checkpoints (for example with
+`--save_scores` for per-tile scores), and then `aggregate_cv.py`.
 
 ## Files
 
@@ -38,7 +39,7 @@ that have checkpoints (for example with `--save_scores` for per-tile scores), an
 | `prepare_blca_data.py` | builds `BLCA/manifest_withsplits.csv` and `BLCA/tile_coords_20x.csv` |
 | `make_cv_folds.py` | builds `BLCA/cv/manifest_fold{0..4}.csv` |
 | `aggregate_cv.py` | per-fold test AUC, mean ± SD, pooled AUC, bootstrap CI |
-| `run_cv_blca.sh`, `run_inference_blca.sh` | the run scripts (Pipeline above) |
+| `run_pretrain_blca.sh`, `run_cv_blca.sh`, `run_inference_blca.sh` | the run scripts (Pipeline above) |
 
 `tapfm/` started as a clone of https://github.com/pfmadaptation/tapfm (terms of use: `tapfm/license.md`). Only what
 this pipeline uses is kept: the tile dataset, the class-weighted MIL loss with label smoothing, checkpointing and
@@ -65,7 +66,7 @@ Copy the code from the Mac, e.g. with scp:
 cd ~/dev/TAFPM
 GPU=iit-du@GPU_HOST                              # the GPU machine's user@host
 DEST=/run/media/iit-du/DISK_SSD_1T/TAFPM
-scp README.md quickstart.md aggregate_cv.py run_cv_blca.sh run_inference_blca.sh "$GPU:$DEST/"
+scp README.md quickstart.md aggregate_cv.py run_pretrain_blca.sh run_cv_blca.sh run_inference_blca.sh "$GPU:$DEST/"
 scp tapfm/{msvq,pretrain_msvq,training_tapfm,utils_tapfm,inference_blca}.py "$GPU:$DEST/tapfm/"
 ssh "$GPU" mkdir -p "$DEST/tapfm/tests"
 scp tapfm/tests/test_msvq.py "$GPU:$DEST/tapfm/tests/"
@@ -105,30 +106,22 @@ Built by `prepare_blca_data.py` from `/run/media/iit-du/DISK_SSD_1T/pathology_im
    combinations merged) and splits the patients with `StratifiedKFold(n_splits=5, shuffle=True, random_state=1634)`
    into blocks 0–4. All slides of a patient stay in one block.
 2. Fold i: test = block i, val = block (i + 1) mod 5, train = the other three. That is 60/20/20, not 80 % training.
-3. Each fold: Stage 0 on the fold's training slides, then 20 epochs of Stage 1 with checkpoints at epochs 5, 10, 15
-   and 20. Inference predicts the val and test slides with each checkpoint (512 tiles per slide, no augmentation);
+3. Each fold: Stage 0 on the fold's train slides, then 20 epochs of Stage 1 on the same slides (60 % of the data) with checkpoints at epochs 5, 10, 15 and 20. Inference predicts the val and test slides with each checkpoint (512 tiles per slide, no augmentation);
    the checkpoint with the best val AUC gives the fold's test result.
 4. `aggregate_cv.py`: per-fold test AUC, mean ± SD over folds, pooled AUC and a patient-level bootstrap 95 % CI.
 
-## Checks for the first runs (spec §11)
+## Checks while the first runs go (spec §11)
 
-`SMOKE=1 bash run_cv_blca.sh` (quickstart step 2) runs fold 0's three stages on a few slides. It clears and then
-writes `/home/iit-du/tapfm_results/msvq_smoke/`: the logs `fold0.stage0.log`, `fold0.train.log` and
-`fold0.inference.log`, and the outputs under `fold0/`.
-
-- **Tests:** `41 passed`. If `test_backbone_forward_matches_timm_and_attention_reference` fails, the environment's
-  timm runs the ViT forward differently from timm 1.0.31, which `msvq.py` follows: stop and report it.
-- **Stage 0, 4 slides, 3 epochs:** in the three `Epoch N done` lines, `L_rec` and `L_align` fall from epoch 1 to
-  epoch 3 and nothing is `nan` (`L_vq` can go either way this early: encoder and codebook are both still moving).
-  Code usage (`usage_pct` in `fold0/msvq/stage0_epochs.csv`) must be at least 20 %; if it is lower, stop. The spec's smoke run
-  has 1 epoch, but here that is only 16 steps and the step log prints every 50.
-- **Stage 1, 10 slides, 1 epoch:** in each `Slide i/10` line, `max mem` stays at or below 15.5 GB (if not, add
-  `--k_per_gpu 40` after `run_cv_blca.sh` in every run); no loss is `nan` or `inf`;
-  `L_feat` and `L_att` are not 0 (they carry the gradient to the ViT); `scale` is at least 1 on slide 10 (it starts
-  at 1024 and halves at each fp16 overflow). The spec's smoke run has 3 slides; 10 let you read the scale after 10
-  steps. The epoch's AUC means nothing on 10 slides.
-- **Inference, 3 val and 3 test slides:** prints `Evaluating checkpoints at epochs: [1]` and writes
-  `predictions_{val,test}_epoch001.csv`, `scores_{val,test}_epoch001.npz` and `summary.json` to `fold0/inference/`.
+- **Tests:** `41 passed` (quickstart step 1). If `test_backbone_forward_matches_timm_and_attention_reference` fails,
+  the environment's timm runs the ViT forward differently from timm 1.0.31, which `msvq.py` follows: stop and report it.
+- **Stage 0** (`fold<f>.stage0.log`, `fold<f>/msvq/stage0_epochs.csv`): `L_rec` and `L_align` fall over the epochs and
+  nothing is `nan` (`L_vq` can go either way early on: encoder and codebook are both still moving). Code usage
+  (`usage_pct`) must be at least 20 %; if it is lower, stop.
+- **Stage 1** (`fold<f>.train.log`): in each `Slide i/N` line, `max mem` stays at or below 15.5 GB (if not, add
+  `--k_per_gpu 40` after `run_cv_blca.sh`); no loss is `nan` or `inf`; `L_feat` and `L_att` are not 0 (they carry the
+  gradient to the ViT); `scale` stays at least 1 (it starts at 1024 and halves at each fp16 overflow).
+- **Inference** (`fold<f>.inference.log`): prints `Evaluating checkpoints at epochs: [5, 10, 15, 20]` and writes
+  `predictions_{val,test}_epoch<NNN>.csv` and `summary.json` to `fold<f>/inference/`.
 - **Fold 0:** compare with the baseline's fold 0 (test AUC 0.831). Its test set has only 8 FGFR3-positive slides of
   56, so one AUC has a standard error of about 0.09: fold 0 shows that the method trains; the five folds are the
   comparison.
@@ -141,7 +134,7 @@ Per fold, in `/home/iit-du/tapfm_results/blca_hopt_msvq_cv/fold<f>/`:
 |---|---|
 | `msvq/stage0_log.csv` | Stage 0, every 50 steps: lr, mean losses (`rec_cos` = 1 − `L_rec`), dead-code restarts |
 | `msvq/stage0_epochs.csv` | Stage 0, per epoch: mean losses, `usage_pct`, code perplexity per scale |
-| `msvq/msvq_stage0.pth` | the Stage-0 tokenizer Stage 1 starts from |
+| `msvq/msvq_stage0.pth` | the Stage-0 tokenizer (`run_pretrain_blca.sh`) Stage 1 starts from |
 | `convergence.csv` | Stage 1, per epoch: losses and training-set AUC, plus `L_rec`, `L_vq`, `usage_pct` |
 | `metrics_epoch_<N>.json` | Stage 1, per epoch: training-set metrics |
 | `checkpoint_{tile,slide,vq}.pth` | latest checkpoints, for resuming |
@@ -154,11 +147,11 @@ keeps five ~7 GB ViT checkpoints: about 35 GB per fold and 175 GB for five.
 
 ## Resuming
 
-- Run the same command again. Stage 0 resumes from `msvq/msvq_stage0_last.pth` and Stage 1 from
-  `checkpoint_{tile,slide,vq}.pth`, both at the end of the last finished epoch. Stage 0 stops with an error if it is
-  resumed with different tokenizer settings.
-- `run_cv_blca.sh` skips folds whose `inference/summary.json` exists, and Stage 0 where `msvq/msvq_stage0.pth`
-  exists. To redo a fold from scratch, delete its folder.
+- Run the same command again. `run_pretrain_blca.sh` resumes Stage 0 from `msvq/msvq_stage0_last.pth` and skips folds
+  whose `msvq/msvq_stage0.pth` exists; it stops with an error if resumed with different tokenizer settings.
+  `run_cv_blca.sh` resumes Stage 1 from `checkpoint_{tile,slide,vq}.pth` and skips folds whose
+  `inference/summary.json` exists. Both resume at the end of the last finished epoch.
+- To redo a fold's Stage 1 from scratch, delete the fold's folder except `msvq/`; to redo Stage 0 too, delete all of it.
 
 ## Ablations
 
@@ -170,11 +163,12 @@ a time: they share the GPU.
 CV_OUT=/home/iit-du/tapfm_results/blca_hopt_msvq_cls_cv nohup bash run_cv_blca.sh --tile_score cls > cv_msvq_cls.log 2>&1 &
 
 # row patch score instead of the column score (Stage 0 uses it too; Stage 1 reads it from the checkpoint)
-STAGE0_ARGS="--patch_score row" CV_OUT=/home/iit-du/tapfm_results/blca_hopt_msvq_row_cv nohup bash run_cv_blca.sh > cv_msvq_row.log 2>&1 &
+export CV_OUT=/home/iit-du/tapfm_results/blca_hopt_msvq_row_cv
+bash run_pretrain_blca.sh --patch_score row && nohup bash run_cv_blca.sh > cv_msvq_row.log 2>&1 &
 ```
 
-The CLS run repeats Stage 0, which is the same as the main run's; copying the main run's `fold<f>/msvq/` folders
-into its `CV_OUT` first skips that.
+The CLS run needs a Stage 0 in its `CV_OUT`, and it is the same as the main run's: copy the main run's
+`fold<f>/msvq/` folders into it first, or run `run_pretrain_blca.sh` with that `CV_OUT`.
 
 ## Baseline results (TAPFM, for comparison)
 
@@ -210,7 +204,7 @@ split's FGFR3 test AUC is 0.942 (95 % CI 0.86–1.00, 6 positives).
 
 Caveats, which apply to TAPFM-MSVQ too:
 
-- Training uses 60 % of the patients per fold, not 80 %.
+- Stage 0 and Stage 1 train on 60 % of the patients per fold, not 80 %.
 - Val sets have 7–8 positives, so checkpoint selection is noisy; val AUC did not predict test AUC.
 - Train AUC reached ~0.999 in every fold (overfitting).
 - The paper trains on MSKCC data and tests on TCGA-BLCA externally. This is in-cohort CV, so it is not directly
