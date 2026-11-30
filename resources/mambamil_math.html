@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MambaMIL Math Walkthrough</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#ffffff; --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd5;
+  --accent:#b4532a; --accent-soft:#f6e6dc; --vq:#1f6f6b; --vq-soft:#dff0ee;
+  --paper:#f1ede4; --code:#f3efe6; --tip-bg:#1d1b18; --tip-ink:#faf8f4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+    --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+    --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Charter","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:0 40px;padding:0 16px}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 0;font:14px/1.4 system-ui,sans-serif}
+nav b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav a{display:block;padding:5px 0 5px 10px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line)}
+nav a:hover{color:var(--accent);border-color:var(--accent)}
+nav a.vq{color:var(--vq);font-weight:600}
+main{padding:36px 0 120px;min-width:0}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:25px;margin:64px 0 6px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.005em}
+h3{font-size:18px;margin:30px 0 4px;font-family:system-ui,sans-serif}
+.sub{color:var(--muted);margin:0 0 18px}
+.tag{display:inline-block;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent);vertical-align:middle;margin-left:8px}
+.tag.vq{background:var(--vq-soft);color:var(--vq)}
+p{margin:10px 0}
+.hint{font:14px/1.5 system-ui,sans-serif;background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin:16px 0}
+.eq{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 16px;margin:14px 0;position:relative;overflow-x:auto}
+.eq .lab{font:600 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+.eq.paper{border-left:4px solid var(--accent)}
+.eq.mat{border-left:4px solid var(--vq);background:var(--panel)}
+.eq.mat .lab{color:var(--vq)}
+.shape{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin:-6px 0 14px 4px}
+.shape .katex{font-size:1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 18px 14px;margin:18px 0}
+.card h4{margin:14px 0 2px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.algo{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:14px 0;font:14.5px/1.9 "SF Mono",Menlo,monospace}
+.algo .kw{color:var(--accent);font-weight:700}
+.algo .ln{color:var(--muted);display:inline-block;width:24px}
+.algo .katex{font-size:1.02em}
+code{font:13.5px "SF Mono",Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:3px}
+.tip{cursor:help;border-radius:3px;transition:background .12s,color .12s}
+.tip:hover{background:var(--accent-soft);color:var(--accent);outline:1px dashed var(--accent);outline-offset:1px}
+#tipbox{position:fixed;z-index:50;max-width:340px;background:var(--tip-bg);color:var(--tip-ink);padding:10px 13px;border-radius:8px;font:13px/1.45 system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .1s,transform .1s;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+#tipbox.on{opacity:1;transform:none}
+#tipbox .n{font-weight:700;margin-bottom:3px}
+#tipbox .d{opacity:.88}
+#tipbox .dim{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+#tipbox .dim .katex{font-size:1.05em}
+.big{font:600 15px/1.5 system-ui,sans-serif}
+@media (max-width:860px){.wrap{display:block}nav{position:static;height:auto;padding:16px 0 0}}
+h4.ex{margin:18px 0 6px;font:600 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+ol{padding-left:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#conv">0 · Reading the math</a>
+  <a href="#mil">1 · The MIL setup</a>
+  <a href="#ssm" class="vq">2 · State space models (S4)</a>
+  <a href="#mamba" class="vq">3 · Mamba: selective SSM</a>
+  <a href="#block">4 · Branch 1: Mamba block</a>
+  <a href="#reorder" class="vq">5 · Sequence reordering</a>
+  <a href="#sr">6 · SR-Mamba + Alg. 1</a>
+  <a href="#pipe">7 · Whole MambaMIL</a>
+  <a href="#notes">8 · Paper quirks</a>
+</nav>
+<main>
+
+<h1>MambaMIL — the math, as matrices</h1>
+<p class="sub">Yang, Wang &amp; Chen, <i>MambaMIL: Enhancing Long Sequence Modeling with Sequence Reordering in Computational Pathology</i> (arXiv 2403.06800). <b>Hover any symbol</b> to see what it is and its shape.</p>
+
+<div class="hint"><b>The one idea.</b> A slide becomes a very long list of patch features, often more than 10,000 rows. To classify it, the model must let patches exchange information. A Transformer compares every pair of patches, which costs $L^2$. MambaMIL instead <b>scans</b> the list once with a state space model (Mamba), carrying a small memory from patch to patch, which costs $L$. A scan only sees patches that came <i>earlier</i>. So MambaMIL scans the list a second time in a <b>shuffled order</b> (sequence reordering) and adds the two results.</div>
+
+<!-- ============================ 0 ============================ -->
+<h2 id="conv">0 · How to read this page</h2>
+<p><span class="tag">Paper</span> orange-bar boxes copy the paper’s own equation. <span class="tag vq">Matrix</span> teal-bar boxes rewrite the same thing as pure matrix algebra.</p>
+<p><b>Row convention.</b> Instances are stacked as rows: $\xX\in\mathbb{R}^{L\times D}$, and row $t$ is the feature of patch $t$. A linear layer is $\xX\mathbf{W}+\mathbf{1}\mathbf{b}^\top$, the same $\mathbf{W}$ applied to every row. The SSM equations in §2 are written per <b>channel</b> (one column of a matrix), as the paper does, so there $x_t$ is a single number.</p>
+
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th>Value in paper</th></tr>
+<tr><td>$L$</td><td>instances (patches) in one WSI = sequence length. The appendix calls it $M$</td><td>average 6,953–14,419; max 62,235 (Table 4)</td></tr>
+<tr><td>$D$</td><td>feature size from the frozen extractor</td><td>not printed; 1024 for CLAM’s ResNet-50, 512 for PLIP</td></tr>
+<tr><td>$\xDp$</td><td>size after the “Linear Projection”</td><td>not stated</td></tr>
+<tr><td>$E$</td><td>inner (expanded) width inside SR-Mamba (appendix)</td><td>not stated (Mamba default $2\xDp$)</td></tr>
+<tr><td>$N$ <small>(SSM)</small></td><td>size of the hidden state $h$ per channel</td><td>not stated (Mamba default 16)</td></tr>
+<tr><td>$R$</td><td>segment size for reordering</td><td>5 or 10, set per dataset (Table 4)</td></tr>
+<tr><td>$\xNseg$</td><td>number of segments $=\lceil L/R\rceil$. <b>The paper also calls this $N$</b></td><td>≈ 700–2,900 for average-length slides</td></tr>
+</table>
+<div class="hint"><b>Watch out: the letter N.</b> In §2.1 of the paper, $N$ is the hidden-state size ($A\in\mathbb{R}^{N\times N}$). In §2.3, $N=L/R$ is the number of segments. These are unrelated. This page writes the second one as $\xNseg$.</div>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="mil">1 · The MIL setup <span class="tag">§1, §2.2</span></h2>
+<p>A WSI is cut into $L$ tissue patches $\{p_1,\dots,p_L\}$. A frozen, pretrained feature extractor turns each patch into one row:</p>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xX=\begin{bmatrix}\mathbf{x}_1^\top\\ \mathbf{x}_2^\top\\ \vdots\\ \mathbf{x}_L^\top\end{bmatrix}\in\mathbb{R}^{L\times D},\qquad \hat{Y}=g(\xX;\theta) $$</div>
+<p>In multiple-instance learning (MIL), the slide (the “bag”) has one label, but the patches (the “instances”) have none. The aggregator $g$ must turn $L$ rows into one prediction. Its options differ in how patches interact:</p>
+<table>
+<tr><th>Family</th><th>Interaction between patches</th><th>Cost</th></tr>
+<tr><td>Pooling / ABMIL</td><td>none: each patch is scored on its own, then a weighted sum</td><td>$L$</td></tr>
+<tr><td>Transformer (TransMIL)</td><td>every patch compares with every other ($L\times L$ attention matrix)</td><td>$L^2$</td></tr>
+<tr><td>SSM / Mamba (S4MIL, MambaMIL)</td><td>each patch reads a running memory of all <i>earlier</i> patches</td><td>$L$</td></tr>
+</table>
+<div class="shape">For an average BLCA slide, $L=14{,}419$, so an attention matrix has $L^2\approx2.1\times10^{8}$ entries per head and per layer. For the longest KIRP slide ($L=62{,}235$) it is $3.9\times10^{9}$. A scan grows only linearly with $L$.</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="ssm">2 · State space models (S4) <span class="tag vq">core</span> <span class="tag">§2.1</span></h2>
+<p>A state space model (SSM) is a tiny linear dynamical system. It reads an input signal one step at a time, keeps a memory vector $h$ of size $N$, and writes an output. Everything below is for <b>one channel</b>: $x$ and $y$ are single numbers per step. A real layer runs $E$ of these side by side, one per feature column, each with its own parameters.</p>
+
+<h3>Step 1 · Continuous form (Eq. 1)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 1</div>
+$$ h'(t)=A\,h(t)+B\,x(t),\qquad y(t)=C\,h(t) $$</div>
+<div class="eq mat"><div class="lab">Matrix · shapes</div>
+$$ \underbrace{h'(t)}_{N\times1}=\underbrace{A}_{N\times N}\underbrace{h(t)}_{N\times1}+\underbrace{B}_{N\times1}\underbrace{x(t)}_{1\times1},\qquad \underbrace{y(t)}_{1\times1}=\underbrace{C^{\top}}_{1\times N}h(t) $$</div>
+<div class="shape">$A$ decides how the memory evolves on its own (decay, rotation). $B$ decides how the input is written into memory. $C$ decides how memory is read out. The paper gives $C\in\mathbb{R}^{N\times1}$, so read $C\,h$ as $C^\top h$. In Mamba, $A$ is <b>diagonal with negative entries</b>, so each of the $N$ memory slots simply decays at its own rate.</div>
+
+<h3>Step 2 · Discretization (Eq. 2)</h3>
+<p>The data is a sequence, not a continuous signal, so time is chopped into steps of length $\Delta$ and the input is held constant during each step (“zero-order hold”). Solving the ODE over one step gives:</p>
+<div class="eq mat"><div class="lab">Derivation · one step of length Δ</div>
+$$ h(t+\Delta)=e^{\Delta A}h(t)+\Big(\int_0^{\Delta}e^{\tau A}\,d\tau\Big)B\,x=\underbrace{e^{\Delta A}}_{\xAb}\,h(t)+\underbrace{A^{-1}\big(e^{\Delta A}-I\big)B}_{\xBb}\,x $$</div>
+<div class="eq paper"><div class="lab">Paper · Eq. 2</div>
+$$ \xAb=\exp(\Delta A),\qquad \xBb=(\Delta A)^{-1}\big(\exp(\Delta A)-I\big)\cdot\Delta B $$</div>
+<div class="shape">Same thing: $(\Delta A)^{-1}(\cdots)\Delta B=A^{-1}(\cdots)B$. For diagonal $A=\mathrm{diag}(a_1,\dots,a_N)$ it is element-wise: $\bar A_{nn}=e^{\Delta a_n}$ and $\bar B_n=\frac{e^{\Delta a_n}-1}{a_n}b_n$. Since $a_n\lt0$, $0\lt e^{\Delta a_n}\lt1$: a <b>forgetting factor</b>. Bigger $\Delta$ means faster forgetting. Mamba’s code (and the paper’s appendix) uses the simpler first-order version $\bar B\approx\Delta B$.</div>
+
+<h3>Step 3 · Recurrent form (Eq. 3): the scan</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 3</div>
+$$ h_t=\xAb\,h_{t-1}+\xBb\,x_t,\qquad y_t=C\,h_t $$</div>
+<p>Go through the instances left to right. At every step, shrink the memory ($\xAb$), add the new input ($\xBb x_t$), and read the output ($C$). The memory has a fixed size $N$ no matter how long the sequence is, so the cost is linear in $L$.</p>
+
+<h3>Step 4 · Convolutional form (Eq. 4) = one big matrix</h3>
+<p>Unroll the recursion (with $h_0=0$): $h_t=\sum_{s\le t}\xAb^{\,t-s}\xBb\,x_s$, therefore</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 4</div>
+$$ \xKb=\big(C\xBb,\ C\xAb\xBb,\ \dots,\ C\xAb^{\,M-1}\xBb\big),\qquad y=x*\xKb $$</div>
+<div class="eq mat"><div class="lab">Matrix · the whole SSM is a lower-triangular matrix</div>
+$$ \underbrace{\begin{bmatrix}y_1\\y_2\\y_3\\ \vdots\\y_L\end{bmatrix}}_{\mathbf{y}}=\underbrace{\begin{bmatrix}C\xBb&0&0&\cdots&0\\ C\xAb\xBb&C\xBb&0&\cdots&0\\ C\xAb^2\xBb&C\xAb\xBb&C\xBb&\cdots&0\\ \vdots&&&\ddots&\vdots\\ C\xAb^{L-1}\xBb&\cdots&&C\xAb\xBb&C\xBb\end{bmatrix}}_{\xG\ \in\ \mathbb{R}^{L\times L}}\underbrace{\begin{bmatrix}x_1\\x_2\\x_3\\ \vdots\\x_L\end{bmatrix}}_{\mathbf{x}},\qquad G_{ts}=\bar K_{t-s}\ \ (s\le t) $$</div>
+<div class="shape">Two facts to remember. (1) $\mathbf{G}$ is <b>lower-triangular</b>: output $t$ uses only inputs $s\le t$. That is causality, and it is the limitation MambaMIL attacks in §5. (2) In S4, $\mathbf{G}$ is <b>Toeplitz</b> (constant along each diagonal): the weight depends only on the distance $t-s$, never on what the patches contain. The paper calls the length $M$ in Eq. 4; it is $L$ here.</div>
+
+<h4 class="ex">Tiny worked example: N=1, A=−1, B=C=1, Δ=0.5, L=4</h4>
+<div class="card">
+$$ \xAb=e^{-0.5}=0.607,\qquad \xBb=\tfrac{e^{-0.5}-1}{-1}=0.393,\qquad \xKb=(0.393,\ 0.239,\ 0.145,\ 0.088) $$
+<p>Input $\mathbf{x}=[1,0,0,2]^\top$. Recurrence: $h_1=0.393$, $h_2=0.607\cdot0.393=0.239$, $h_3=0.145$, $h_4=0.607\cdot0.145+0.393\cdot2=0.875$. The matrix form gives exactly the same:</p>
+$$ \begin{bmatrix}0.393&0&0&0\\0.239&0.393&0&0\\0.145&0.239&0.393&0\\0.088&0.145&0.239&0.393\end{bmatrix}\begin{bmatrix}1\\0\\0\\2\end{bmatrix}=\begin{bmatrix}0.393\\0.239\\0.145\\0.875\end{bmatrix} $$
+<p>The memory of $x_1$ fades by ×0.607 per step. The recurrence suits fast sequential inference. The matrix (or FFT convolution) form suits parallel training.</p>
+</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="mamba">3 · Mamba: the selective SSM <span class="tag vq">core</span> <span class="tag">§2.1 end, Appendix</span></h2>
+<p>S4’s weights ignore content: a tumour patch and a background patch are remembered the same way. Mamba makes $\Delta$, $B$ and $C$ <b>functions of the current instance</b>, so the model can decide per patch whether to remember it or ignore it (“selection”). Let $\xU\in\mathbb{R}^{L\times E}$ be the SSM input (one row $\mathbf{u}_t$ per instance, $E$ channels). The appendix computes, for every $t$:</p>
+<div class="eq paper"><div class="lab">Paper · Appendix, Alg. 1 (inside the loop)</div>
+$$ B_o\leftarrow\mathrm{Linear}_B(x_o),\quad C_o\leftarrow\mathrm{Linear}_C(x_o),\quad \Delta_o\leftarrow\log\!\big(1+\exp(\mathrm{Linear}_A(x_o)+\mathrm{Parameter}_A)\big) $$
+$$ A_o\leftarrow\Delta_o\otimes\mathrm{Parameter}_A,\qquad B_o\leftarrow\Delta_o\otimes B_o,\qquad y_o\leftarrow\mathrm{SSM}(A_o,B_o,C_o)(x_o) $$</div>
+<div class="eq mat"><div class="lab">Matrix · per instance t</div>
+$$ \underbrace{B_t}_{1\times N}=\mathbf{u}_t\xWB,\qquad \underbrace{C_t}_{1\times N}=\mathbf{u}_t\xWC,\qquad \underbrace{\Delta_t}_{1\times E}=\mathrm{softplus}\big(\mathbf{u}_t\xWD+\xbD\big) $$
+$$ \bar A_{t,e,n}=\exp\!\big(\Delta_{t,e}\,A_{e,n}\big),\qquad \bar B_{t,e,n}=\Delta_{t,e}\,B_{t,n}\qquad(e\le E,\ n\le N) $$</div>
+<div class="shape">$\mathrm{softplus}(v)=\log(1+e^{v})$ keeps every step size positive. The “$\otimes$” in the appendix is a <b>broadcast outer product</b>: $\Delta_t$ ($E$ numbers) times a row of $N$ numbers gives an $E\times N$ table. $A\in\mathbb{R}^{E\times N}$ (negative entries) is a learned constant. Only $\Delta$, $B$, $C$ change with the input. $B_t$ and $C_t$ are shared by all $E$ channels; $\Delta_t$ is per channel.</div>
+<p>Each channel $e$ then runs its own scan with a memory $h_{t,e}\in\mathbb{R}^{N}$:</p>
+<div class="eq mat"><div class="lab">Matrix · selective scan, channel e</div>
+$$ h_{t,e}=\bar A_{t,e}\odot h_{t-1,e}+\bar B_{t,e}\,u_{t,e},\qquad y_{t,e}=C_t\,h_{t,e} $$
+$$ \Longrightarrow\quad y_{t,e}=\sum_{s\le t}\underbrace{C_t\Big(\prod_{r=s+1}^{t}\bar A_{r,e}\Big)\odot\bar B_{s,e}}_{G^{(e)}_{ts}}\;u_{s,e} $$</div>
+<div class="shape">Still a lower-triangular $L\times L$ matrix $\mathbf{G}^{(e)}$, but <b>no longer Toeplitz</b>. Its entries depend on the content of patches $s\ldots t$, much like an attention matrix. It is never built explicitly, though: the scan computes $\mathbf{y}$ in $O(L\,E\,N)$ time with $O(E\,N)$ memory. (Mamba also adds a skip term $D_e u_{t,e}$, which the appendix leaves out.)</div>
+
+<h4 class="ex">Worked example: what Δ does (N=1, A=−1, B=C=1, L=4)</h4>
+<div class="card">
+<p>Inputs $x=[1,0,2,0]$. Suppose the network outputs step sizes $\Delta=[0.1,\ 0.1,\ 2.0,\ 0.1]$, i.e. it finds instance 3 important. With $\bar A_t=e^{-\Delta_t}$ and $\bar B_t=\Delta_t$:</p>
+$$ \bar A=[0.905,\ 0.905,\ 0.135,\ 0.905],\qquad \bar B=[0.1,\ 0.1,\ 2.0,\ 0.1] $$
+$$ \xG=\begin{bmatrix}0.1&0&0&0\\0.090&0.1&0&0\\0.012&0.014&\mathbf{2.0}&0\\0.011&0.012&\mathbf{1.81}&0.1\end{bmatrix},\qquad \mathbf{y}=\xG\mathbf{x}=\begin{bmatrix}0.100\\0.090\\4.012\\3.630\end{bmatrix} $$
+<p>Small $\Delta$: keep the memory ($\bar A\approx1$) and barely write the input. Large $\Delta$: <b>wipe the memory</b> ($\bar A=0.135$, so instance 1 now counts only 0.012) and <b>write the input strongly</b>. Column 3 dominates every later row. This is how a scan over 10,000 patches can keep the few that matter.</p>
+</div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="block">4 · Branch 1: the plain Mamba block <span class="tag">§2.3, Eq. 5–6</span></h2>
+<p>The SSM sits inside a block with a normalization, a projection, a short causal convolution and a gate. This first branch keeps the instances in their <b>original order</b>.</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 5</div>
+$$ X'=\mathrm{Norm}(X),\qquad Y=\mathrm{SSM}\big(\mathrm{SiLU}(\mathrm{Conv1D}(\mathrm{Linear}(X')))\big) $$</div>
+<div class="eq paper"><div class="lab">Paper · Eq. 6</div>
+$$ Z=\mathrm{SiLU}(\mathrm{Linear}(X')),\qquad X''=Z\odot Y $$</div>
+<table>
+<tr><th>Step</th><th>Matrix form</th><th>Shape</th><th>What happens</th></tr>
+<tr><td>Norm</td><td>$\xXn=\mathrm{Norm}(\xX)$</td><td>$L\times\xDp$</td><td>LayerNorm: each row is centred, scaled to unit variance, then scaled and shifted by learned $\gamma,\beta$</td></tr>
+<tr><td>Linear</td><td>$\xV=\xXn\xWxa$</td><td>$L\times E$</td><td>Widen every instance $\xDp\to E$</td></tr>
+<tr><td>Conv1D</td><td>$\mathbf{v}'_{e}=\xT_e\,\mathbf{v}_e$ for each column $e$</td><td>$L\times E$</td><td>Mix each instance with its $k{-}1$ predecessors (causal, depthwise)</td></tr>
+<tr><td>SiLU</td><td>$\xU=\mathrm{SiLU}(\xV')$</td><td>$L\times E$</td><td>$\mathrm{SiLU}(v)=v\,\sigma(v)$, a smooth ReLU</td></tr>
+<tr><td>SSM</td><td>$\xY=\mathrm{SSM}(\xU)$</td><td>$L\times E$</td><td>Selective scan of §3, one per channel</td></tr>
+<tr><td>Gate</td><td>$\xZ=\mathrm{SiLU}(\xXn\xWz)$</td><td>$L\times E$</td><td>A second projection of the same input, used as a switch</td></tr>
+<tr><td>Gate</td><td>$\xXpp=\xZ\odot\xY$</td><td>$L\times E$</td><td>Entry-wise: the gate scales each output channel of each instance</td></tr>
+</table>
+<p><b>Causal Conv1D as a matrix.</b> “Depthwise” means each channel has its own short filter $w_{0..k-1}$ and channels do not mix. “Causal” means only current and earlier instances are used. For one channel with $k=3$ and $L=5$:</p>
+<div class="eq mat"><div class="lab">Matrix · causal convolution, one channel</div>
+$$ \xT_e=\begin{bmatrix}w_0&0&0&0&0\\w_1&w_0&0&0&0\\w_2&w_1&w_0&0&0\\0&w_2&w_1&w_0&0\\0&0&w_2&w_1&w_0\end{bmatrix},\qquad v'_{t}=\sum_{j=0}^{k-1}w_j\,v_{t-j} $$</div>
+<div class="shape">A banded, lower-triangular Toeplitz matrix. It is causal like $\mathbf{G}$, but it only reaches $k{-}1$ steps back (Mamba’s default is $k=4$; the paper does not say). Its job is to give the SSM a little local context. Important for §5: which instances count as “neighbours” here depends entirely on the order of the rows.</div>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="reorder">5 · Sequence reordering <span class="tag vq">core</span> <span class="tag">§2.3, Fig. 2</span></h2>
+<p>The problem: in branch 1, instance $t$ only “sees” instances $1..t$. The fix is a second branch that scans the same instances in a <b>different, fixed order</b>. Instances that are far apart in the original list become neighbours, and instances that came late can be scanned early.</p>
+
+<h3>5a · Pad, reshape, read column by column</h3>
+<ol>
+<li><b>Pad.</b> Choose a segment size $R$ (5 or 10). Append zero rows until the length is a multiple of $R$: $\xLp=\xNseg R$, $\xNseg=\lceil L/R\rceil$, giving $\xXpad=\begin{bmatrix}\xX\\ \mathbf{0}\end{bmatrix}\in\mathbb{R}^{\xLp\times\xDp}$.</li>
+<li><b>Reshape.</b> Write the rows in a grid: segment $i$ (0…$\xNseg{-}1$) is a row of the grid, and offset $j$ (0…$R{-}1$) is the position inside the segment. The original index is $p=iR+j$.</li>
+<li><b>Reorder.</b> Read the grid <b>column by column</b>: all first elements of every segment, then all second elements, and so on. The new index is $q=j\,\xNseg+i$. This is a transpose of the grid.</li>
+</ol>
+<div class="eq paper"><div class="lab">Paper</div>
+$$ X\in\mathbb{R}^{L\times D}\ \longrightarrow\ X_{2d}\in\mathbb{R}^{R\times \xNs\times D},\qquad \xNs=L/R $$</div>
+<div id="reofig" class="card" style="padding:12px 14px"></div>
+<script>
+(function(){
+  const L=10,R=3,Ns=Math.ceil(L/R),Lp=Ns*R, W=40,H=30,X0=96;
+  const order=[...Array(Lp).keys()].sort((a,b)=>((a%R)*Ns+Math.floor(a/R))-((b%R)*Ns+Math.floor(b/R)));
+  const box=(x,y,p)=>{const pad=p>=L, j=p%R;
+    return `<rect class="${pad?'pad':'j'+j}" x="${x}" y="${y}" width="${W-4}" height="${H-4}" rx="4"/>`+
+           `<text class="num" x="${x+(W-4)/2}" y="${y+(H-4)/2+5}">${pad?'·':p}</text>`;};
+  let s="";
+  s+=`<text class="lbl" x="0" y="${22}">original</text>`;
+  for(let p=0;p<Lp;p++){ s+=box(X0+p*W+Math.floor(p/R)*10,6,p); }
+  for(let i=0;i<Ns;i++){ const x=X0+i*(R*W+10); s+=`<text class="cap" x="${x+(R*W-4)/2}" y="50">segment ${i}</text>`; }
+  s+=`<text class="lbl" x="0" y="${92}">grid</text>`;
+  for(let i=0;i<Ns;i++) for(let j=0;j<R;j++){ const p=i*R+j; s+=box(X0+60+j*W, 70+i*H, p); }
+  s+=`<text class="cap" x="${X0+60+R*W+14}" y="${70+H*Ns/2}" style="text-anchor:start">${Ns} rows = segments, ${R} columns = offsets j</text>`;
+  for(let j=0;j<R;j++){ const x=X0+60+j*W+(W-4)/2; s+=`<line class="arr" x1="${x}" y1="${66}" x2="${x}" y2="${70+Ns*H}"/>`; }
+  const y3=70+Ns*H+30;
+  s+=`<text class="lbl" x="0" y="${y3+16}">reordered</text>`;
+  order.forEach((p,q)=>{ s+=box(X0+q*W+Math.floor(q/Ns)*10, y3, p); });
+  document.getElementById("reofig").innerHTML=
+   `<svg viewBox="0 0 640 ${y3+40}" width="100%" role="img" aria-label="Ten instances padded to twelve, arranged as a 4 by 3 grid and read column by column">
+    <style>.j0{fill:var(--vq-soft);stroke:var(--vq)}.j1{fill:var(--accent-soft);stroke:var(--accent)}.j2{fill:var(--paper);stroke:var(--muted)}
+    .pad{fill:none;stroke:var(--line);stroke-dasharray:3 3}.num{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+    .lbl{font:600 11px system-ui,sans-serif;fill:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+    .cap{font:11px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}.arr{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}</style>${s}</svg>
+    <div class="shape" style="margin:6px 0 0">Paper’s Fig. 1 example: $L=10$, $R=3$, so $\\xNseg=4$ and 2 padding slots (dotted). Colour = offset $j$ inside the segment. Reading the grid column by column (dashed lines) gives the new order <b>0 3 6 9 · 1 4 7 · 2 5 8 ·</b>.</div>`;
+})();
+</script>
+
+<h3>5b · Reordering is a permutation matrix</h3>
+<p>Moving rows around is multiplication by a <b>permutation matrix</b> $\xPi$: an identity matrix with its rows shuffled. Row $q$ of $\xPi$ has a single 1, in column $p$ (the instance that lands at position $q$).</p>
+<div class="eq mat"><div class="lab">Matrix · reorder</div>
+$$ \xXr=\xPi\,\xXpad,\qquad \Pi_{q,p}=1\iff q=(p\bmod R)\,\xNseg+\lfloor p/R\rfloor $$</div>
+<div class="card">
+<p><b>Fully written out:</b> $L=6$, $R=2$, so $\xNseg=3$ segments $\{0,1\},\{2,3\},\{4,5\}$ and no padding. Reading the first elements, then the second elements, gives the order $0,2,4,\ 1,3,5$:</p>
+$$ \underbrace{\begin{bmatrix}\mathbf{x}_0^\top\\\mathbf{x}_2^\top\\\mathbf{x}_4^\top\\\mathbf{x}_1^\top\\\mathbf{x}_3^\top\\\mathbf{x}_5^\top\end{bmatrix}}_{\xXr}=\underbrace{\begin{bmatrix}1&0&0&0&0&0\\0&0&1&0&0&0\\0&0&0&0&1&0\\0&1&0&0&0&0\\0&0&0&1&0&0\\0&0&0&0&0&1\end{bmatrix}}_{\xPi}\underbrace{\begin{bmatrix}\mathbf{x}_0^\top\\\mathbf{x}_1^\top\\\mathbf{x}_2^\top\\\mathbf{x}_3^\top\\\mathbf{x}_4^\top\\\mathbf{x}_5^\top\end{bmatrix}}_{\xX} $$
+</div>
+
+<h3>5c · Restoration ψ = transpose, then drop padding</h3>
+<p>A permutation matrix is orthogonal: $\xPi^{-1}=\xPi^\top$. So putting the rows back in the original order, then deleting the padded rows, is:</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 8 (first half)</div>
+$$ Y_r'=\psi(Y_r) $$</div>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xYrp=\underbrace{\begin{bmatrix}I_L&\mathbf{0}\end{bmatrix}}_{\text{de-pad},\ L\times \xLp}\ \xPi^{\top}\ \xYr\ \in\mathbb{R}^{L\times E} $$</div>
+
+<h3>5d · Where the order matters, and where it does not</h3>
+<p>Any operation that treats each row on its own <b>commutes</b> with $\xPi$: $\mathrm{Norm}(\xPi\xX)=\xPi\,\mathrm{Norm}(\xX)$ and $(\xPi\xX)\mathbf{W}=\xPi(\xX\mathbf{W})$. That is why the paper can reorder <i>before</i> Norm (Eq. 7) and the appendix can reorder <i>after</i> the linear layer: the result is identical. The two operations that mix rows, the causal conv $\xT$ and the SSM $\xG$, do <b>not</b> commute: $\xG\xPi\ne\xPi\xG$. Reordering changes exactly one thing: <b>which instances count as “before” which</b>.</p>
+
+<h3>5e · Why it helps: what each instance can see</h3>
+<p>Output $t$ of a branch depends on input $s$ exactly when $s$ comes no later than $t$ in that branch’s order. In the grid below, row $t$ shows which instances $s$ can influence instance $t$’s output after one SR-Mamba layer. The setup is the paper’s $L=10$, $R=3$.</p>
+<div id="visfig" class="card" style="padding:12px 14px"></div>
+<script>
+(function(){
+  const L=10,R=3,Ns=Math.ceil(L/R), q=p=>(p%R)*Ns+Math.floor(p/R), C=26, X0=40, Y0=34;
+  let s="", cnt={b:0,o:0,r:0,n:0};
+  for(let t=0;t<L;t++){
+    s+=`<text class="ax" x="${X0-8}" y="${Y0+t*C+C/2+4}" style="text-anchor:end">${t}</text>`;
+    for(let u=0;u<L;u++){
+      const o=u<=t, r=q(u)<=q(t), k=o&&r?'b':o?'o':r?'r':'n'; cnt[k]++;
+      s+=`<rect class="v${k}" x="${X0+u*C}" y="${Y0+t*C}" width="${C-2}" height="${C-2}" rx="3"/>`;
+    }
+  }
+  for(let u=0;u<L;u++) s+=`<text class="ax" x="${X0+u*C+C/2-1}" y="${Y0-8}">${u}</text>`;
+  s+=`<text class="ttl" x="${X0+L*C/2}" y="12">input instance s</text>`;
+  s+=`<text class="ttl" x="10" y="${Y0+L*C/2}" transform="rotate(-90 10 ${Y0+L*C/2})">output instance t</text>`;
+  const lx=X0+L*C+30, items=[["b","both branches",cnt.b],["o","original order only",cnt.o],["r","reordered only",cnt.r],["n","neither",cnt.n]];
+  items.forEach(([k,txt,c],i)=>{ s+=`<rect class="v${k}" x="${lx}" y="${Y0+i*30}" width="20" height="20" rx="3"/><text class="lg" x="${lx+30}" y="${Y0+i*30+15}">${txt}: ${c}</text>`; });
+  document.getElementById("visfig").innerHTML=
+   `<svg viewBox="0 0 560 ${Y0+L*C+8}" width="100%" style="max-width:560px" role="img" aria-label="10 by 10 grid of which instance pairs are connected by each branch">
+    <style>.vb{fill:var(--vq)}.vo{fill:var(--vq-soft);stroke:var(--vq);stroke-width:.8}.vr{fill:var(--accent-soft);stroke:var(--accent);stroke-width:.8}.vn{fill:none;stroke:var(--line)}
+    .ax{font:11px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}.ttl{font:600 11px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+    .lg{font:12.5px system-ui,sans-serif;fill:var(--ink)}</style>${s}</svg>`;
+})();
+</script>
+<ul>
+<li><b>Original order alone</b> covers only the lower triangle: 55 of the 100 pairs. Instance 1 cannot see anything after it.</li>
+<li><b>The reordered branch</b> adds 15 pairs above the diagonal. Instance 1 sits at position 4 of the new order, after 0, 3, 6 and 9, so it now receives information from 3, 6 and 9, which come later in the original list. In total 70 of 100 pairs are connected.</li>
+<li>Consecutive positions in the new order are $R$ apart in the old order (0→3→6→9). The short conv $\xT$ now mixes instances that are <b>far apart on the slide</b> instead of adjacent ones. This is the “global perspective” the paper mentions.</li>
+<li>Coverage is still not complete. Instance 0 is first in <i>both</i> orders, so it never sees anything else in any layer. The final attention pooling (§7) is what combines all instances. A reversed scan (Bi-Mamba) would cover all pairs, yet the paper reports SR-Mamba scoring higher (Table 3). The benefit is empirical, not a coverage guarantee.</li>
+</ul>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="sr">6 · SR-Mamba: both branches together <span class="tag vq">core</span> <span class="tag">Eq. 7–9, Appendix Alg. 1</span></h2>
+<div class="eq paper"><div class="lab">Paper · Eq. 7</div>
+$$ X_r'=\mathrm{Norm}(X_r),\qquad Y_r=\mathrm{SSM}\big(\mathrm{SiLU}(\mathrm{Conv1D}(\mathrm{Linear}(X_r')))\big) $$</div>
+<div class="eq paper"><div class="lab">Paper · Eq. 8</div>
+$$ Y_r'=\psi(Y_r),\qquad X_r''=Z\odot Y_r' $$</div>
+<div class="eq paper"><div class="lab">Paper · Eq. 9</div>
+$$ X_{\text{output}}=\mathrm{Linear}(X''+X_r'')+X $$</div>
+<div class="eq mat"><div class="lab">Matrix · one SR-Mamba layer, everything in one place</div>
+$$ \xXn=\mathrm{Norm}(\xX),\qquad \xZ=\mathrm{SiLU}(\xXn\xWz) $$
+$$ \xY=\mathrm{SSM}_0\Big(\mathrm{SiLU}\big(\mathrm{Conv}_0(\xXn\xWxa)\big)\Big),\qquad \xYr=\mathrm{SSM}_1\Big(\mathrm{SiLU}\big(\mathrm{Conv}_1(\xPi\,\xXn_{\text{pad}}\xWxb)\big)\Big) $$
+$$ \xXout=\Big(\xZ\odot\xY+\xZ\odot\big[\,I_L\ \ \mathbf{0}\,\big]\xPi^{\top}\xYr\Big)\xWout+\mathbf{1}\mathbf{b}^\top+\xX $$</div>
+<div class="shape">Shapes: $\mathbf{X},\mathbf{X}_{\text{out}}\in\mathbb{R}^{L\times D'}$; $\mathbf{Z},\mathbf{Y}\in\mathbb{R}^{L\times E}$; $\mathbf{Y}_r\in\mathbb{R}^{L_p\times E}$; $\mathbf{W}_{\text{out}}\in\mathbb{R}^{E\times D'}$. The two branches have separate input projections and separate convs (the appendix writes $\mathrm{Linear}_{x0}$, $\mathrm{Linear}_{x1}$, $\mathrm{Conv1d}_o$). They share the norm and the gate $\mathbf{Z}$. The output has the same shape as the input, so layers can be stacked, and “$+\mathbf{X}$” is a residual connection.</div>
+
+<h3>Appendix Algorithm 1, line by line</h3>
+<div class="algo">
+<span class="kw">Input:</span> $X_{l-1}:(B,M,D)$ &nbsp;&nbsp;<span class="kw">Output:</span> $X_l:(B,M,D)$<br>
+<span class="ln">1</span> $X'_{l-1}\leftarrow\mathrm{LayerNorm}(X_{l-1})$<br>
+<span class="ln">2</span> $z\leftarrow\mathrm{Linear}_z(X'_{l-1})$<br>
+<span class="ln">3</span> $x_{os}\leftarrow\mathrm{Linear}_{x0}(X'_{l-1})$<br>
+<span class="ln">4</span> $x_{rs}\leftarrow\mathrm{Reordering}(\mathrm{Linear}_{x1}(X'_{l-1}))$<br>
+<span class="ln">5</span> <span class="kw">for</span> $o$ in $\{os,rs\}$ <span class="kw">do</span><br>
+<span class="ln">6</span>&nbsp;&nbsp;&nbsp;$x_o\leftarrow\mathrm{SiLU}(\mathrm{Conv1d}_o(x))$<br>
+<span class="ln">7</span>&nbsp;&nbsp;&nbsp;$B_o\leftarrow\mathrm{Linear}_B(x_o),\ \ C_o\leftarrow\mathrm{Linear}_C(x_o)$<br>
+<span class="ln">8</span>&nbsp;&nbsp;&nbsp;$\Delta_o\leftarrow\log(1+\exp(\mathrm{Linear}_A(x_o)+\mathrm{Parameter}_A))$<br>
+<span class="ln">9</span>&nbsp;&nbsp;&nbsp;$A_o\leftarrow\Delta_o\otimes\mathrm{Parameter}_A,\ \ B_o\leftarrow\Delta_o\otimes B_o$<br>
+<span class="ln">10</span>&nbsp;&nbsp;$y_o\leftarrow\mathrm{SSM}(A_o,B_o,C_o)(x_o)$<br>
+<span class="ln">11</span> $y_{os}\leftarrow y_{os}\odot\mathrm{SiLU}(z),\ \ y_{rs}\leftarrow y_{rs}\odot\mathrm{SiLU}(z)$<br>
+<span class="ln">12</span> $X_l\leftarrow\mathrm{Linear}(y_{os}+y_{rs})+X_{l-1}$
+</div>
+<table>
+<tr><th>Line</th><th>Matrix form (batch dropped, $M=L$)</th><th>Shape</th><th>Note</th></tr>
+<tr><td>1</td><td>$\xXn=\mathrm{Norm}(\xX)$</td><td>$L\times\xDp$</td><td>Row-wise, so it commutes with $\boldsymbol{\Pi}$</td></tr>
+<tr><td>2</td><td>$\xXn\xWz$</td><td>$L\times E$</td><td>Gate logits; SiLU is applied in line 11</td></tr>
+<tr><td>3</td><td>$\xXn\xWxa$</td><td>$L\times E$</td><td>Branch 1 input, original order</td></tr>
+<tr><td>4</td><td>$\xPi\,(\xXn\xWxb)_{\text{pad}}$</td><td>$\xLp\times E$</td><td>Branch 2 input, reordered</td></tr>
+<tr><td>6</td><td>$\xU_o=\mathrm{SiLU}(\text{causal conv})$</td><td>$L\times E$ / $\xLp\times E$</td><td>Each branch has its own conv. The appendix’s “$(x)$” means that branch’s input</td></tr>
+<tr><td>7</td><td>$\xU_o\xWB,\ \ \xU_o\xWC$</td><td>$L\times N$ each</td><td>Selection: input-dependent $B$, $C$</td></tr>
+<tr><td>8</td><td>$\mathrm{softplus}(\xU_o\xWD+\xbD)$</td><td>$L\times E$</td><td>Step sizes. “$\mathrm{Parameter}_A$” here plays the role of Mamba’s Δ-bias</td></tr>
+<tr><td>9</td><td>$\exp(\Delta_{t,e}A_{e,n}),\ \ \Delta_{t,e}B_{t,n}$</td><td>$L\times E\times N$</td><td>Discretize (§2 step 2). Line 9 writes $\Delta\otimes A$, and the SSM applies the exp</td></tr>
+<tr><td>10</td><td>$\xY_o$: scan of §3</td><td>$L\times E$</td><td>$O(L\,E\,N)$</td></tr>
+<tr><td>11</td><td>$\xZ\odot\xY,\ \ \xZ\odot\psi(\xYr)$</td><td>$L\times E$</td><td>The restoration $\psi$ must happen before this line. The appendix omits it</td></tr>
+<tr><td>12</td><td>$(\cdot)\xWout+\xX$</td><td>$L\times\xDp$</td><td>Merge by addition (Eq. 9), plus residual</td></tr>
+</table>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="pipe">7 · The whole MambaMIL <span class="tag">§2.2, Fig. 1, §3</span></h2>
+<div class="algo">
+<span class="ln">1</span> WSI → $L$ tissue patches (CLAM preprocessing)<br>
+<span class="ln">2</span> frozen extractor: $\xX\in\mathbb{R}^{L\times D}$ (ResNet-50 or PLIP features)<br>
+<span class="ln">3</span> Linear Projection: $\xX^{(0)}=\xX\mathbf{W}_p+\mathbf{1}\mathbf{b}_p^\top\in\mathbb{R}^{L\times \xDp}$ <small style="font-family:system-ui;color:var(--muted)">(reduces the dimension)</small><br>
+<span class="ln">4</span> <span class="kw">for</span> $l=1..n_{\text{layers}}$: $\xX^{(l)}=\mathrm{SRMamba}_l(\xX^{(l-1)})$ &nbsp;<small style="font-family:system-ui;color:var(--muted)">(§6; shape preserved)</small><br>
+<span class="ln">5</span> Aggregation (attention pooling, as in ABMIL): $\mathbf{a}=\mathrm{softmax}\big(\xww^\top\tanh(\xVa\,\xX^{(n)\top})\big)\in\mathbb{R}^{1\times L}$, $\ \mathbf{u}=\mathbf{a}\,\xX^{(n)}\in\mathbb{R}^{1\times\xDp}$<br>
+<span class="ln">6</span> Head: $\mathbf{u}\xWc+\mathbf{b}_c$ → class scores (subtyping) or hazards (survival)
+</div>
+<div class="shape">The paper says MambaMIL “employs the same aggregation module as ABMIL”. The ABMIL formula above is the standard one (Ilse et al.). $\mathbf{a}$ has one weight per instance, so $\mathbf{u}$ is a weighted average of the rows. Not given in the paper: $\xDp$, $E$, $N$, the conv size $k$, the number of SR-Mamba layers, and the exact survival loss.</div>
+
+<h3>Losses and metrics</h3>
+<p><b>Cancer subtyping</b> (BRACS 3- or 7-class, NSCLC 2-class): softmax plus cross-entropy, $\mathcal{L}=-\log\mathrm{softmax}(\mathbf{u}\mathbf{W}_c+\mathbf{b}_c)_{y}$. It is evaluated with AUC and accuracy over 10-fold Monte-Carlo splits (8:1:1).</p>
+<p><b>Survival</b> (7 TCGA cohorts, 5-fold CV): the head outputs risk scores. The paper doesn’t print the loss; CLAM-style survival code usually uses the discrete-time negative log-likelihood. It is evaluated with the concordance index:</p>
+<div class="eq mat"><div class="lab">Matrix · c-index</div>
+$$ \text{C-index}=\frac{\sum_{i,j}\mathrm{ind}[T_i\lt T_j]\,\delta_i\,\mathrm{ind}[\hat r_i\gt\hat r_j]}{\sum_{i,j}\mathrm{ind}[T_i\lt T_j]\,\delta_i} $$</div>
+<div class="shape">$T_i$ = survival time of patient $i$, $\delta_i=1$ if death was observed (not censored), $\hat r_i$ = predicted risk. It is the fraction of comparable patient pairs ordered correctly: 0.5 is random and 1 is perfect. MambaMIL’s mean is 0.680 (ResNet-50) and 0.693 (PLIP).</div>
+<p><b>Training detail.</b> The paper uses a learning rate of $2\times10^{-4}$ for baselines. For MambaMIL it uses per-dataset rates from $10^{-5}$ to $2\times10^{-4}$, because the scan’s atomic GPU operations make backpropagation non-deterministic. $R$ is also tuned per dataset (Table 4).</p>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="notes">8 · Things in the paper to be aware of</h2>
+<ul>
+<li><b>Two meanings of N.</b> State size in §2.1, number of segments $L/R$ in §2.3. The appendix uses $N$ for the state size.</li>
+<li><b>Two names for the length.</b> $L$ in the main text, $M$ in Eq. 4 and in the appendix.</li>
+<li><b>Eq. 1 shapes.</b> “$x(t)\in\mathbb{R}^L$” describes the whole sequence. Per step, $x$ and $y$ are scalars (per channel). With $C\in\mathbb{R}^{N\times1}$, the readout should be $C^\top h$.</li>
+<li><b>Eq. 4</b> prints the second kernel entry as $C\bar{A}B$ with a garbled bar. It is $C\xAb\xBb$.</li>
+<li><b>Eq. 7</b> prints $X_r'=\mathrm{Norm}(X_r')$; it should be $\mathrm{Norm}(X_r)$. Reordering before or after Norm/Linear gives the same result (§5d).</li>
+<li><b>Appendix vs. Eq. 2.</b> The appendix uses $\bar B=\Delta B$ (Mamba’s simplification), not the exact formula of Eq. 2. It names both the Δ-bias and $A$ “$\mathrm{Parameter}_A$”. It also omits the restoration $\psi$ before the gate, and Mamba’s skip term $D$.</li>
+<li><b>Padding and Norm.</b> Zero rows passed through LayerNorm become $\boldsymbol\beta$, not zero. Because the scan is causal, a padded slot only affects instances placed after it in the reordered sequence. The paper does not discuss this.</li>
+<li><b>“Casual” convolution</b> means causal.</li>
+<li><b>Not reported:</b> $\xDp$, $E$, $N$, conv kernel size, number of layers, survival loss.</li>
+</ul>
+
+</main>
+</div>
+<div id="tipbox"></div>
+
+<script>
+/* ---------- symbol dictionary: key -> [name, description, shape (TeX), "in the experiment" (optional)] ---------- */
+const TIPS = {
+  X:["X — instance features","One row per patch of the slide (the bag). Input of an SR-Mamba layer.","L\\times D\\ \\text{(or }L\\times D'\\text{ inside the model)}","L ≈ 7k–14k on average, up to 62k"],
+  Xn:["X′ — normalized features","X after LayerNorm (each row centred and rescaled).","L\\times D'"],
+  Xpp:["X″ — branch-1 output","Gated SSM output in the original order: Z ⊙ Y.","L\\times E"],
+  Xpad:["X_pad — padded features","X with zero rows appended so the length is a multiple of R.","L_p\\times D'"],
+  Xr:["X_r — reordered features","Rows of the padded X in the new (column-by-column) order: Π X_pad.","L_p\\times D'"],
+  Xrpp:["X_r″ — branch-2 output","Reordered-branch SSM output, put back in the original order and gated: Z ⊙ ψ(Y_r).","L\\times E"],
+  Xout:["X_output — layer output","Merged branches + residual. Same shape as the input, so layers stack.","L\\times D'"],
+  Y:["Y — SSM output (branch 1)","Selective-scan output in the original order.","L\\times E"],
+  Yr:["Y_r — SSM output (branch 2)","Selective-scan output, still in the reordered order.","L_p\\times E"],
+  Yrp:["Y_r′ — restored output","Y_r put back into the original order with padding removed: ψ(Y_r).","L\\times E"],
+  Z:["Z — gate","SiLU of a second projection of X′. Multiplies the SSM output entry by entry. Shared by both branches.","L\\times E"],
+  U:["U — SSM input","Instances after projection, causal conv and SiLU. One row per instance, E channels.","L\\times E"],
+  V:["V — projected features","X′ widened to E channels by a linear layer (before the conv).","L\\times E"],
+  Pi:["Π — permutation matrix","Identity matrix with rows shuffled. Π·X reorders the rows of X. Its inverse is its transpose.","L_p\\times L_p","R = 5 or 10"],
+  G:["G — SSM as one matrix","The whole scan written as y = G x. Lower-triangular (causal). Toeplitz for S4; content-dependent for Mamba.","L\\times L\\ \\text{(per channel)}"],
+  T:["T_e — causal conv matrix","Banded lower-triangular Toeplitz matrix: each output mixes the current and k−1 previous instances.","L\\times L\\ \\text{(per channel)}","kernel size k not stated (Mamba default 4)"],
+  Ab:["Ā — discrete state matrix","exp(ΔA): how much memory survives one step. For diagonal negative A, every entry is in (0,1): a forgetting factor.","N\\times N\\ \\text{(diagonal)}"],
+  Bb:["B̄ — discrete input matrix","How strongly the current input is written into memory. Exact: (ΔA)⁻¹(exp(ΔA)−I)ΔB. Mamba: ΔB.","N\\times1"],
+  Kb:["K̄ — SSM kernel","(CB̄, CĀB̄, CĀ²B̄, …): the weight given to an input k steps in the past. Convolving with it = running the scan.","1\\times L"],
+  Wxa:["W_x0 — branch-1 input projection","Linear_x0 in the appendix.","D'\\times E"],
+  Wxb:["W_x1 — branch-2 input projection","Linear_x1 in the appendix; separate from branch 1.","D'\\times E"],
+  Wz:["W_z — gate projection","Linear_z in the appendix.","D'\\times E"],
+  Wout:["W_out — output projection","Linear in Eq. 9: maps the merged branches back to D′.","E\\times D'"],
+  WB:["W_B — selection of B","Linear_B: turns each instance into its own input vector B_t.","E\\times N"],
+  WC:["W_C — selection of C","Linear_C: turns each instance into its own readout vector C_t.","E\\times N"],
+  WD:["W_Δ — selection of Δ","Linear_A in the appendix: produces one step size per channel.","E\\times E\\ \\text{(low-rank in Mamba)}"],
+  bD:["b_Δ — step-size bias","Called Parameter_A inside the softplus in the appendix.","1\\times E"],
+  Nseg:["N_seg — number of segments","⌈L/R⌉. The paper calls this N (clashes with the state size N).","\\text{integer}","≈700–2,900 for average-length slides"],
+  Ns:["N (here!) — number of segments","In §2.3 the paper reuses N for L/R, the number of segments. Not the SSM state size.","\\text{integer}=\\lceil L/R\\rceil"],
+  Lp:["L_p — padded length","N_seg·R ≥ L: the length after zero-padding.","\\text{integer}"],
+  Dp:["D′ — projected width","Feature size after MambaMIL’s Linear Projection. Not stated in the paper.","\\text{scalar}"],
+  Va:["V_a — attention projection","ABMIL attention layer weights.","h_a\\times D'"],
+  ww:["w — attention scoring vector","Turns each instance into one attention score.","h_a\\times1"],
+  Wc:["W_c — classifier","Maps the pooled slide vector to class scores / hazards.","D'\\times(\\#\\text{classes})"]
+};
+
+/* macro name, tip key, tex */
+const MAC = [
+ ["xX","X","\\mathbf{X}"],["xXn","Xn","\\mathbf{X}'"],["xXpp","Xpp","\\mathbf{X}''"],["xXpad","Xpad","\\mathbf{X}_{\\text{pad}}"],
+ ["xXr","Xr","\\mathbf{X}_r"],["xXrpp","Xrpp","\\mathbf{X}_r''"],["xXout","Xout","\\mathbf{X}_{\\text{out}}"],
+ ["xY","Y","\\mathbf{Y}"],["xYr","Yr","\\mathbf{Y}_r"],["xYrp","Yrp","\\mathbf{Y}_r'"],["xZ","Z","\\mathbf{Z}"],
+ ["xU","U","\\mathbf{U}"],["xV","V","\\mathbf{V}"],["xPi","Pi","\\boldsymbol{\\Pi}"],["xG","G","\\mathbf{G}"],["xT","T","\\mathbf{T}"],
+ ["xAb","Ab","\\bar{A}"],["xBb","Bb","\\bar{B}"],["xKb","Kb","\\bar{K}"],
+ ["xWxa","Wxa","\\mathbf{W}_{x0}"],["xWxb","Wxb","\\mathbf{W}_{x1}"],["xWz","Wz","\\mathbf{W}_{z}"],["xWout","Wout","\\mathbf{W}_{\\text{out}}"],
+ ["xWB","WB","\\mathbf{W}_{B}"],["xWC","WC","\\mathbf{W}_{C}"],["xWD","WD","\\mathbf{W}_{\\Delta}"],["xbD","bD","\\mathbf{b}_{\\Delta}"],
+ ["xNseg","Nseg","N_{\\text{seg}}"],["xNs","Ns","N"],["xLp","Lp","L_p"],["xDp","Dp","D'"],
+ ["xVa","Va","\\mathbf{V}_a"],["xww","ww","\\mathbf{w}"],["xWc","Wc","\\mathbf{W}_c"]
+];
+const macros = {};
+MAC.forEach(([m,k,t]) => macros["\\"+m] = "\\htmlClass{tip tip-"+k+"}{"+t+"}");
+
+/* bare letters inside equations */
+const LET = {
+ a:["a — forgetting factor / attention","In the toy examples a_t = Ā_t. In ABMIL, a is the vector of attention weights (one per instance, summing to 1).","a_t\\in(0,1);\\ \\ \\mathbf{a}:1\\times L"],
+ b:["b — bias / input weight","A bias vector added after a matrix product, or (in the SSM) an entry of B.","\\text{length}=\\text{output width}"],
+ c:["c — class index","Indexes classes in the subtyping head."],
+ e:["e — channel index","Which of the E feature channels. Every channel runs its own SSM.","e\\in\\{1,\\dots,E\\}"],
+ g:["g(·;θ) — MIL aggregator","The network that turns the L instance rows into one slide prediction.","L\\times D\\to\\text{prediction}"],
+ h:["h — hidden state (memory)","The SSM’s running memory. Fixed size N regardless of sequence length: that is why the scan is linear in L.","N\\times1\\ \\text{per channel}","N not stated (Mamba default 16)"],
+ i:["i — segment index","Which segment (row of the reordering grid) an instance belongs to. Also a generic patient index in the c-index.","0\\le i\\lt N_{\\text{seg}}"],
+ j:["j — offset / conv tap","Position inside a segment (0…R−1), or which conv tap (0…k−1).","0\\le j\\lt R"],
+ k:["k — conv kernel size","How many instances the causal Conv1D looks back over (including the current one).","\\text{integer}","not stated (Mamba default 4)"],
+ l:["l — layer index","Which SR-Mamba layer of the stack.","l\\in\\{1,\\dots,n_{\\text{layers}}\\}"],
+ n:["n — state index","Which of the N memory slots.","n\\in\\{1,\\dots,N\\}"],
+ o:["o — branch","os = original sequence, rs = reordered sequence (appendix)."],
+ p:["p — patch / original position","p_i is a tissue patch. In reordering, p is the instance’s position in the original order.","p=iR+j"],
+ q:["q — new position","Position of an instance after reordering.","q=j\\,N_{\\text{seg}}+i"],
+ r:["r — running index","Index in the product Π Ā_r (all steps between s and t). As a subscript on X, Y: ‘reordered’."],
+ s:["s — earlier position","An input position that is at or before t (the scan only sees s ≤ t)."],
+ t:["t — position / time","Step of the scan = position of the instance in the sequence. In Eq. 1, continuous time.","t\\in\\{1,\\dots,L\\}"],
+ u:["u — SSM input","u_{t,e}: channel e of instance t after projection, conv and SiLU. Bold u: the pooled slide vector in ABMIL.","\\mathbf{u}_t:1\\times E"],
+ v:["v — pre-conv signal","A channel of the projected features before / after the causal convolution.","L\\times1"],
+ w:["w — conv tap / attention vector","w_j: the causal-conv weight for ‘j steps back’. Bold w: ABMIL scoring vector."],
+ x:["x — input","x(t)/x_t: the SSM input of one channel (a number per step). Bold x_t: the feature row of instance t. In the appendix, x_os / x_rs are the two branch inputs.","x_t:1\\times1;\\ \\ \\mathbf{x}_t:1\\times D"],
+ y:["y — output","y_t: SSM output of one channel at step t. Lower-case y in the c-index/CE: the true label.","1\\times1\\ \\text{per channel}"],
+ z:["z — gate (appendix)","Linear_z(X′); SiLU(z) is the gate Z.","L\\times E"],
+ A:["A — state matrix","Continuous-time evolution matrix: how memory changes on its own. In Mamba it is diagonal with negative entries (one decay rate per memory slot and channel). Learned, input-independent.","N\\times N\\ \\text{(Mamba: }E\\times N\\text{ diagonal entries)}"],
+ B:["B — input matrix","Writes the input into memory. In Mamba it is computed from each instance: B_t = u_t W_B. (Also the batch size in the appendix.)","N\\times1;\\ \\ B_t:1\\times N"],
+ C:["C — output matrix","Reads the memory out. In Mamba computed from each instance: C_t = u_t W_C.","N\\times1;\\ \\ C_t:1\\times N"],
+ D:["D — feature dimension","Size of each instance feature from the frozen extractor.","\\text{scalar}","1024 (ResNet-50, CLAM) or 512 (PLIP) — not printed in the paper"],
+ E:["E — inner width","Expanded channel count inside SR-Mamba (appendix). Each channel has its own SSM.","\\text{scalar}","not stated (Mamba default 2·D′)"],
+ G:["G — SSM matrix","y = G x: the whole scan as one lower-triangular matrix.","L\\times L"],
+ H:["H","Height (number of rows) in figures."],
+ I:["I — identity matrix","Ones on the diagonal. I_L is L×L.","\\text{square}"],
+ K:["K — kernel","K̄: SSM convolution kernel.","1\\times L"],
+ L:["L — number of instances","Patches per WSI = sequence length of the scan.","\\text{integer}","average 6,953–14,419; max 62,235 (Table 4)"],
+ M:["M — sequence length (alt. name)","The appendix and Eq. 4 call the number of instances M; it is L.","M=L"],
+ N:["N — state size","Number of memory slots per channel in the SSM (A is N×N). Careful: §2.3 of the paper reuses N for the number of segments L/R.","\\text{scalar}","not stated (Mamba default 16)"],
+ R:["R — segment size","Length of each segment in Sequence Reordering. Consecutive instances in the new order are R apart in the old one.","\\text{integer}","5 or 10, per dataset (Table 4)"],
+ T:["T — survival time","T_i: observed survival / follow-up time of patient i (c-index)."],
+ U:["U — SSM input matrix","Rows u_t: instances after projection, conv and SiLU.","L\\times E"],
+ W:["W — weight matrix","Learnable linear-layer weights (z = xW + b).","\\text{input width}\\times\\text{output width}"],
+ X:["X — instance features","The bag: one row per patch.","L\\times D"],
+ Y:["Y — SSM output / prediction","Y: SSM output matrix. Ŷ: slide-level prediction.","L\\times E"],
+ Z:["Z — gate","SiLU(Linear(X′)), multiplies the SSM output entry-wise.","L\\times E"]
+};
+
+/* control sequences that get a tip. [name, desc, shape, real, takesScripts] */
+const CS = {
+ in:["∈","‘is an element of’ / ‘has shape’. x ∈ ℝ^{a×b}: a real matrix with a rows and b columns."],
+ sum:["Σ  (sum)","Add up the terms for every value of the index.",null,null,1],
+ prod:["Π  (product)","Multiply the terms together: ∏_{r=s+1}^{t} Ā_r is how much of instance s’s memory survives until step t.",null,null,1],
+ int:["∫  (integral)","Accumulates the input’s effect over one time step of length Δ (zero-order hold).",null,null,1],
+ exp:["exp","e to the power. For a diagonal matrix, exp acts entry-wise on the diagonal."],
+ log:["log","Natural logarithm. log(1+eˣ) is the softplus function."],
+ tanh:["tanh","Squashes into (−1, 1). Used inside ABMIL’s attention."],
+ odot:["⊙  (element-wise product)","Multiply two same-shaped matrices entry by entry. Used for the gate Z ⊙ Y and the diagonal state update."],
+ otimes:["⊗  (broadcast outer product)","In the appendix: Δ (E numbers per instance) ⊗ a row of N numbers → an E×N table, entry (e,n) = Δ_e·A_{e,n}."],
+ top:["ᵀ  (transpose)","Swap rows and columns. For a permutation matrix, Πᵀ undoes Π."],
+ sigma:["σ  (logistic sigmoid)","σ(v) = 1/(1+e^{−v}), between 0 and 1."],
+ Delta:["Δ — step size","How long one step lasts when the continuous SSM is discretized. Large Δ: forget the past and write the current input strongly. Small Δ: keep memory, mostly ignore the input. In Mamba, Δ is computed from each instance (selection).","1\\times E\\ \\text{per instance}"],
+ psi:["ψ — sequence restoration","Undo the reordering (apply Πᵀ) and remove the padded rows.","L_p\\times E\\to L\\times E"],
+ tau:["τ","Integration variable inside one step (0…Δ)."],
+ theta:["θ","All learnable parameters."],
+ gamma:["γ","LayerNorm’s learned per-channel scale."],
+ delta:["δ_i — event indicator","1 if patient i’s death was observed, 0 if censored."],
+ leftarrow:["←  (assign)","Replace the left side with the right side."],
+ longrightarrow:["⟶","becomes (reshape)"],
+ Longrightarrow:["⟹","therefore"],
+ iff:["⟺","if and only if"],
+ approx:["≈","approximately equal"],
+ times:["×","In a shape a×b: a rows and b columns."],
+ cdot:["·","multiplication"],
+ ne:["≠","not equal: the order of these two operations matters."],
+ le:["≤","at most / not later than"],
+ bmod:["mod","remainder after division: p mod R = offset of p inside its segment."]
+};
+const CSLIT = [
+ ["\\mathbb{R}",["ℝ","Real numbers. ℝ^{a×b} = real matrices with a rows and b columns."]],
+ ["\\mathbf{1}",["1  (ones vector)","Column of ones: 1bᵀ copies the bias b onto every row.","\\text{length}=\\text{rows}"]],
+ ["\\mathbf{0}",["0  (zero block)","A block of zeros: padded rows, or the part of the de-padding matrix that drops them."]],
+ ["\\mathcal{L}",["𝓛 — loss","The number training makes small."]],
+ ["\\lceil",["⌈ ⌉  (round up)","Smallest integer ≥ the value: ⌈10/3⌉ = 4."]],
+ ["\\lfloor",["⌊ ⌋  (round down)","Largest integer ≤ the value: ⌊p/R⌋ = which segment p is in."]],
+ ["\\hat Y",["Ŷ — prediction","The model’s slide-level output."]],
+ ["\\hat{Y}",["Ŷ — prediction","The model’s slide-level output."]],
+ ["\\hat r",["r̂ — predicted risk","Risk score for patient i from the survival head."]]
+];
+const FN = {
+ Norm:["Norm (LayerNorm)","Normalizes each row (instance) to zero mean / unit variance, then applies a learned scale γ and shift β. Acts row by row.","L\\times D'\\to L\\times D'"],
+ LayerNorm:["LayerNorm","Row-wise normalization (see Norm)."],
+ Linear:["Linear","z = xW + b applied to every row (instance) separately.","L\\times\\text{in}\\to L\\times\\text{out}"],
+ SiLU:["SiLU (swish)","SiLU(v) = v·σ(v): a smooth ReLU. Applied entry-wise."],
+ Conv1D:["Conv1D (causal, depthwise)","Each channel gets its own short filter over the current and previous k−1 instances. Equivalent to multiplying by a banded lower-triangular matrix T.","L\\times E\\to L\\times E"],
+ Conv1d:["Conv1d (causal, depthwise)","Same as Conv1D; each branch o has its own."],
+ Conv:["Conv (causal)","The causal Conv1D of a branch."],
+ SSM:["SSM (selective scan)","State space model run along the sequence: memory h_t = Ā_t h_{t−1} + B̄_t u_t, output y_t = C_t h_t, one per channel.","L\\times E\\to L\\times E"],
+ SRMamba:["SR-Mamba layer","One Sequence-Reordering Mamba block (§6): two scans (original and reordered order), gated, merged, plus residual.","L\\times D'\\to L\\times D'"],
+ softplus:["softplus","log(1+eᵛ): a smooth ReLU that is always positive, so Δ > 0."],
+ softmax:["softmax","Turns scores into positive numbers summing to 1."],
+ Reordering:["Reordering","Pad to a multiple of R, then read the segments column by column: multiplication by the permutation matrix Π.","L\\times E\\to L_p\\times E"],
+ Parameter:["Parameter_A","A learned constant. Plays two roles in the appendix: the Δ-bias inside softplus, and the (negative) state matrix A."],
+ diag:["diag","Diagonal matrix built from a list of numbers."],
+ ind:["ind[·]  (indicator)","1 if the condition in brackets is true, 0 otherwise."]
+};
+
+/* ---------------- prose glossary (auto-underlined everywhere) ---------------- */
+const GL = {
+ wsi:["WSI — whole-slide image","A digital scan of an entire tissue slide, billions of pixels. Cut into patches before modelling.","","L patches per slide, up to 62k"],
+ patch:["Patch / instance","A small tissue crop of the slide. Each becomes one feature row of X.","1\\times D"],
+ bag:["Bag","The whole slide seen as a set of instances with only one label (MIL)."],
+ mil:["MIL — multiple instance learning","Slide-level label, unlabeled instances: the model must aggregate the instances into one prediction."],
+ abmil:["ABMIL","Attention-based MIL: score each instance, softmax the scores, take the weighted average, classify. No instance–instance interaction.","L\\times D\\to1\\times D"],
+ transmil:["TransMIL","Transformer-based MIL: self-attention between instances; cost grows with L²."],
+ s4mil:["S4MIL","MIL with an S4 state space model (non-selective). The closest baseline."],
+ bimamba:["Bi-Mamba","Mamba run forwards and backwards (Vision Mamba). Ablation baseline for SR-Mamba."],
+ ssm:["SSM — state space model","Linear system h' = Ah + Bx, y = Ch, discretized and run as a scan over the sequence."],
+ s4:["S4","Structured state space sequence model: an SSM with fixed (input-independent) parameters; can be computed as one long convolution."],
+ mamba:["Mamba","Selective SSM: Δ, B and C depend on the current token, so it can choose what to remember. Runs as a hardware-efficient scan in linear time."],
+ srmamba:["SR-Mamba","Sequence Reordering Mamba: a Mamba block with a second branch that scans the instances in a reordered sequence."],
+ reorder:["Sequence reordering","Pad to a multiple of R, write as N_seg×R grid, read column by column. A fixed permutation Π.","","R = 5 or 10"],
+ restore:["Sequence restoration (ψ)","Undo the reordering (Πᵀ) and drop padded rows."],
+ segment:["Segment","A block of R consecutive instances in the original order.","R\\ \\text{instances}","R = 5 or 10"],
+ padding:["Padding","Zero rows appended so L becomes a multiple of R."],
+ scan:["Scan","Going through the sequence once, updating a fixed-size memory at each step. Cost linear in L."],
+ state:["Hidden state","The SSM’s memory vector h (size N per channel)."],
+ selection:["Selection mechanism","Making Δ, B, C functions of the input so the model can choose per instance to remember or forget."],
+ causal:["Causal","Output t depends only on inputs at positions ≤ t (lower-triangular matrix)."],
+ conv:["Convolution","A short filter slid along the sequence. Equivalent to a banded Toeplitz matrix."],
+ gate:["Gate","A second path (Z) whose values multiply the main output entry-wise, letting the model switch channels on or off per instance."],
+ residual:["Residual connection","Add the layer input to its output (… + X), so layers learn a correction."],
+ discretize:["Discretization","Turning the continuous SSM into a step-by-step update (Eq. 2) with step size Δ."],
+ zoh:["Zero-order hold","Assume the input is constant during each step; gives the exact Ā, B̄ of Eq. 2."],
+ toeplitz:["Toeplitz matrix","Constant along each diagonal: the entry depends only on the distance t − s."],
+ permutation:["Permutation matrix","An identity matrix with its rows shuffled. Reorders rows when multiplied on the left. Orthogonal: inverse = transpose."],
+ linear:["Linear complexity","Cost grows proportionally to L (vs L² for attention)."],
+ attention:["Attention","Learned weights deciding how much each instance contributes; in Transformers an L×L matrix."],
+ transformer:["Transformer","Self-attention network: every instance compares with every other (L² cost)."],
+ layernorm:["LayerNorm","Normalize each row to zero mean and unit variance, then learned scale and shift."],
+ silu:["SiLU","v·σ(v), a smooth ReLU."],
+ softplus:["Softplus","log(1+eᵛ): smooth, always-positive function."],
+ overfit:["Overfitting","Fitting the training set so closely that validation performance drops."],
+ resnet:["ResNet-50","ImageNet-pretrained CNN used as a frozen patch feature extractor (CLAM pipeline).","","1024-d features"],
+ plip:["PLIP","Pathology vision–language model trained on ~200k image–text pairs; used as a second feature extractor.","","512-d features"],
+ clam:["CLAM","Standard WSI preprocessing / MIL codebase (tissue segmentation, patching, feature extraction)."],
+ tcga:["TCGA","The Cancer Genome Atlas: public slides with survival outcomes.","","7 cohorts: BLCA, BRCA, COADREAD, KIRC, KIRP, LUAD, STAD"],
+ bracs:["BRACS","Breast carcinoma subtyping dataset (3 or 7 classes)."],
+ nsclc:["NSCLC","Non-small-cell lung cancer: LUAD vs LUSC (2 classes)."],
+ cindex:["C-index","Concordance index: fraction of comparable patient pairs whose predicted risk order matches the true survival order.","\\in[0,1]","MambaMIL mean 0.680 / 0.693"],
+ auc:["AUC","Area under the ROC curve: how well scores rank positives above negatives (1 = perfect)."],
+ survival:["Survival prediction","Predict risk / time-to-death from the slide."],
+ subtyping:["Cancer subtyping","Classify the slide into tumour subtypes."],
+ ce:["Cross-entropy","−log of the probability assigned to the true class."],
+ frozen:["Frozen","Parameters not updated during training."],
+ channel:["Channel","One column of the feature matrix; each runs its own SSM."]
+};
+const TERMS = [
+ ["whole[- ]slide images?","wsi"],["WSIs?","wsi"],["patch(?:es)?","patch"],["instances?","patch"],["bags?","bag"],
+ ["ABMIL","abmil"],["TransMIL","transmil"],["S4MIL","s4mil"],["Bi-Mamba","bimamba"],["MIL","mil"],["multiple[- ]instance learning","mil"],
+ ["SR-Mamba","srmamba"],["Mamba","mamba"],["state space models?","ssm"],["SSMs?","ssm"],["S4","s4"],
+ ["(?:sequence )?reorder(?:ing|ed)?","reorder"],["restoration","restore"],["segments?","segment"],["padd(?:ing|ed)","padding"],
+ ["scan(?:s|ned)?","scan"],["hidden state","state"],["memory","state"],["selection","selection"],["causal","causal"],
+ ["conv(?:olution(?:al)?|s)?","conv"],["gate[ds]?","gate"],["residual(?: connection)?","residual"],["discretiz(?:ation|ed)","discretize"],
+ ["zero-order hold","zoh"],["Toeplitz","toeplitz"],["permutation(?: matrix)?","permutation"],["linear(?: in| complexity)","linear"],
+ ["attention","attention"],["Transformers?","transformer"],["LayerNorm","layernorm"],["SiLU","silu"],["softplus","softplus"],
+ ["overfitting","overfit"],["ResNet-50","resnet"],["PLIP","plip"],["CLAM(?:-style)?","clam"],["TCGA","tcga"],["BRACS","bracs"],["NSCLC","nsclc"],
+ ["c(?:oncordance)?-index","cindex"],["AUC","auc"],["[Ss]urvival","survival"],["subtyping","subtyping"],["cross-entropy","ce"],["frozen","frozen"],
+ ["channels?","channel"]
+];
+
+/* register everything in TIPS under unique keys */
+Object.entries(LET).forEach(([c,t]) => { if(t) TIPS["L_"+c] = t; });
+Object.entries(CS).forEach(([n,t]) => TIPS["C_"+n] = t);
+CSLIT.forEach(([lit,t],i) => TIPS["CL_"+i] = t);
+Object.entries(FN).forEach(([n,t]) => { if(t) TIPS["F_"+n] = t; });
+Object.entries(GL).forEach(([k,t]) => TIPS["G_"+k] = t);
+
+
+/* ---------------- TeX auto-tagger: wraps every symbol in a tip ---------------- */
+const wrap = (key, inner) => "\\htmlClass{tip tip-"+key+"}{"+inner+"}";
+const macroNames = new Set(Object.keys(macros).map(m => m.slice(1)));
+const RAWARG = new Set(["text","mathrm","begin","end","hat","bar","tilde","operatorname"]);
+function grabScripts(s,i){            // collect following _x / ^x / _{..} raw operands
+  let res=[],j=i;
+  while(j<s.length && (s[j]==="_"||s[j]==="^")){
+    let op=s[j]; j++; while(s[j]===" ") j++;
+    if(s[j]==="{"){ let dep=0,st=j; for(;j<s.length;j++){ if(s[j]==="{")dep++; else if(s[j]==="}"){dep--; if(!dep){j++;break;}} } res.push([op,s.slice(st+1,j-1)]); }
+    else if(s[j]==="\\"){ const m=/^\\([a-zA-Z]+|.)/.exec(s.slice(j)); res.push([op,m[0]]); j+=m[0].length; }
+    else { res.push([op,s[j]]); j++; }
+  }
+  return [res,j];
+}
+const scripts = (arr) => arr.map(([op,b]) => op+"{"+tagTex(b)+"}").join("");
+function tagTex(s){
+  let out="",i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==="\\"){
+      // literal multi-token matches
+      let hit=false;
+      for(let li=0;li<CSLIT.length;li++){
+        const [lit,t,lim]=CSLIT[li];
+        if(s.startsWith(lit,i) && !(/[a-zA-Z]/.test(lit.slice(-1)) && /[a-zA-Z]/.test(s[i+lit.length]||""))){
+          i+=lit.length;
+          if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("CL_"+li, lit+scripts(sc)); }
+          else out+=wrap("CL_"+li, lit);
+          hit=true; break;
+        }
+      }
+      if(hit) continue;
+      const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
+      if(!m){ out+=s.slice(i,i+2); i+=2; continue; }       // \, \; \\ \{ ...
+      const name=m[1]; i+=m[0].length;
+      if(macroNames.has(name)){ out+="\\"+name; continue; }
+      if(name==="mathrm"||name==="operatorname"){
+        if(s[i]==="{"){ const e=s.indexOf("}",i); const word=s.slice(i+1,e); i=e+1;
+          const key=word.replace(/\\/g,"");
+          if(FN[word]) out+=wrap("F_"+key,"\\mathrm{"+word+"}"); else out+="\\mathrm{"+word+"}";
+          continue; }
+      }
+      if(["big","Big","bigg","Bigg","left","right"].includes(name)){
+        out+="\\"+name;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(["frac","tfrac","dfrac"].includes(name)){
+        const ops=[];
+        for(let q=0;q<2;q++){
+          while(s[i]===" ") i++;
+          if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } ops.push(s.slice(st+1,i-1)); }
+          else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); ops.push(mm[0]); i+=mm[0].length; }
+          else { ops.push(s[i]); i++; }
+        }
+        out+="\\"+name+"{"+tagTex(ops[0])+"}{"+tagTex(ops[1])+"}";
+        continue;
+      }
+      if(RAWARG.has(name)){
+        out+="\\"+name;
+        while(s[i]===" "){out+=" ";i++;}
+        if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } out+=s.slice(st,i); }
+        else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(CS[name]){
+        const lim=CS[name][4];
+        if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("C_"+name,"\\"+name+scripts(sc)); }
+        else out+=wrap("C_"+name,"\\"+name);
+        continue;
+      }
+      out+="\\"+name;
+      if(/^[a-zA-Z]/.test(s[i]||"")) {}  // keep spacing semantics
+      continue;
+    }
+    if(ch==="_"||ch==="^"){
+      out+=ch; i++; while(s[i]===" "){i++;}
+      if(s[i]==="{"){ continue; }                      // braced: inner scanned normally
+      if(i<s.length){
+        let tok;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); tok=mm[0]; }
+        else tok=s[i];
+        i+=tok.length; out+="{"+tagTex(tok)+"}";
+      }
+      continue;
+    }
+    if(/[A-Za-z]/.test(ch)){
+      if(TIPS["L_"+ch]) out+=wrap("L_"+ch,ch); else out+=ch;
+      i++; continue;
+    }
+    out+=ch; i++;
+  }
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+function tagMathInDOM(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest("script,style,nav")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.includes("$")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    n.nodeValue=n.nodeValue.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g,(all,disp,inl)=>
+      disp!==undefined?"$$"+tagTex(disp)+"$$":"$"+tagTex(inl)+"$");
+  });
+}
+function tagGlossary(root){
+  const parts=TERMS.map(([re,k],i)=>"(?<g"+i+">"+re+")");
+  const big=new RegExp("(?<![A-Za-z0-9])(?:"+TERMS.map(([re],i)=>"(?<g"+i+">"+re+")").join("|")+")(?![A-Za-z0-9])","g");
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest(".katex,.tip,script,style,nav,h1,h2,h3,.tag,#tipbox,code,.lab,svg")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const txt=n.nodeValue; big.lastIndex=0; let m,last=0,frag=null;
+    while((m=big.exec(txt))){
+      let gi=-1; for(let i=0;i<TERMS.length;i++){ if(m.groups["g"+i]!==undefined){gi=i;break;} }
+      if(gi<0||!m[0].length) continue;
+      frag=frag||document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const sp=document.createElement("span"); sp.className="tip g tip-G_"+TERMS[gi][1]; sp.textContent=m[0]; frag.appendChild(sp);
+      last=m.index+m[0].length;
+    }
+    if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag,n); }
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const css=document.createElement("style");
+  css.textContent=`
+  .tip{cursor:help;border-bottom:1px dotted color-mix(in srgb,var(--accent) 55%,transparent)}
+  .tip.g{border-bottom:1px dotted var(--vq);}
+  .katex .tip{border-bottom:none}
+  .katex .tip:hover{background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset;border-radius:2px}
+  .tip.g:hover{background:var(--vq-soft);color:var(--vq);outline:none}
+  #tipbox .r{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+  #tipbox .r b{color:#e9a26f}
+  #tipbox{max-width:380px}
+  .legend{font:14px/1.5 system-ui,sans-serif;background:var(--vq-soft);border-left:3px solid var(--vq);padding:10px 14px;border-radius:4px;margin:16px 0}
+  `;
+  document.head.appendChild(css);
+  const lead=document.querySelector(".sub");
+  if(lead){ const d=document.createElement("div"); d.className="legend";
+    d.innerHTML="<b>How to use:</b> move the mouse over (or tap) <u>anything</u> — every symbol inside the equations (<b>L, D, E, N, R, A, B, C, Δ, Π, ⊙, ⊗, ᵀ, ℝ …</b>) and every term in the text (<span class='tip g tip-G_mamba'>Mamba</span>, <span class='tip g tip-G_reorder'>sequence reordering</span>, <span class='tip g tip-G_cindex'>c-index</span> …). A popup explains it, shows its <b>shape</b> and the <b>value used in the paper’s experiments</b> where there is one."; lead.after(d); }
+  tagMathInDOM(document.body);
+  renderMathInElement(document.body, {
+    delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],
+    macros, trust:true, strict:false, throwOnError:false
+  });
+  tagGlossary(document.querySelector("main"));
+
+  const box=document.getElementById("tipbox"); let cur=null;
+  function show(el){
+    const key=[...el.classList].find(c=>c.startsWith("tip-"))?.slice(4);
+    const t=TIPS[key]; if(!t) return false;
+    box.innerHTML='<div class="n"></div><div class="d"></div>';
+    box.querySelector(".n").textContent=t[0];
+    box.querySelector(".d").textContent=t[1];
+    if(t[2]){ const s=document.createElement("div"); s.className="dim"; s.innerHTML="shape / size: <span></span>"; box.appendChild(s);
+      try{ katex.render(t[2],s.querySelector("span"),{throwOnError:false}); }catch(_){ s.querySelector("span").textContent=t[2]; } }
+    if(t[3]){ const r=document.createElement("div"); r.className="r"; r.innerHTML="<b>In the experiment:</b> "; r.appendChild(document.createTextNode(t[3])); box.appendChild(r); }
+    box.classList.add("on");
+    const r=el.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    const x=Math.min(Math.max(8,r.left+r.width/2-bw/2),innerWidth-bw-8);
+    let y=r.top-bh-10; if(y<8) y=r.bottom+10;
+    box.style.left=x+"px"; box.style.top=y+"px"; cur=el; return true;
+  }
+  document.addEventListener("mouseover",e=>{
+    const el=e.target.closest&&e.target.closest(".tip");
+    if(!el){ box.classList.remove("on"); cur=null; return; }
+    if(el!==cur) show(el);
+  });
+  document.addEventListener("click",e=>{ const el=e.target.closest&&e.target.closest(".tip"); if(el) show(el); else box.classList.remove("on"); });
+  document.addEventListener("scroll",()=>box.classList.remove("on"),{passive:true});
+});
+</script>
+</body>
+</html>

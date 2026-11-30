@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAPFM Math Walkthrough</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#ffffff; --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd5;
+  --accent:#b4532a; --accent-soft:#f6e6dc; --vq:#1f6f6b; --vq-soft:#dff0ee;
+  --paper:#f1ede4; --code:#f3efe6; --tip-bg:#1d1b18; --tip-ink:#faf8f4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+    --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+    --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Charter","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:0 40px;padding:0 16px}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 0;font:14px/1.4 system-ui,sans-serif}
+nav b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav a{display:block;padding:5px 0 5px 10px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line)}
+nav a:hover{color:var(--accent);border-color:var(--accent)}
+nav a.vq{color:var(--vq);font-weight:600}
+main{padding:36px 0 120px;min-width:0}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:25px;margin:64px 0 6px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.005em}
+h3{font-size:18px;margin:30px 0 4px;font-family:system-ui,sans-serif}
+.sub{color:var(--muted);margin:0 0 18px}
+.tag{display:inline-block;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent);vertical-align:middle;margin-left:8px}
+.tag.vq{background:var(--vq-soft);color:var(--vq)}
+p{margin:10px 0}
+.hint{font:14px/1.5 system-ui,sans-serif;background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin:16px 0}
+.eq{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 16px;margin:14px 0;position:relative;overflow-x:auto}
+.eq .lab{font:600 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+.eq.paper{border-left:4px solid var(--accent)}
+.eq.mat{border-left:4px solid var(--vq);background:var(--panel)}
+.eq.mat .lab{color:var(--vq)}
+.shape{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin:-6px 0 14px 4px}
+.shape .katex{font-size:1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 18px 14px;margin:18px 0}
+.card h4{margin:14px 0 2px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.algo{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:14px 0;font:14.5px/1.9 "SF Mono",Menlo,monospace}
+.algo .kw{color:var(--accent);font-weight:700}
+.algo .ln{color:var(--muted);display:inline-block;width:24px}
+.algo .katex{font-size:1.02em}
+code{font:13.5px "SF Mono",Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:3px}
+.tip{cursor:help;border-radius:3px;transition:background .12s,color .12s}
+.tip:hover{background:var(--accent-soft);color:var(--accent);outline:1px dashed var(--accent);outline-offset:1px}
+#tipbox{position:fixed;z-index:50;max-width:340px;background:var(--tip-bg);color:var(--tip-ink);padding:10px 13px;border-radius:8px;font:13px/1.45 system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .1s,transform .1s;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+#tipbox.on{opacity:1;transform:none}
+#tipbox .n{font-weight:700;margin-bottom:3px}
+#tipbox .d{opacity:.88}
+#tipbox .dim{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+#tipbox .dim .katex{font-size:1.05em}
+.big{font:600 15px/1.5 system-ui,sans-serif}
+@media (max-width:860px){.wrap{display:block}nav{position:static;height:auto;padding:16px 0 0}}
+h4.ex{margin:18px 0 6px;font:600 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+ol{padding-left:22px}
+:root[data-theme="dark"]{
+  --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+  --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+  --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+}
+pre.algo{white-space:pre}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+@media (max-width:860px){table{display:block;overflow-x:auto}}
+ul li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#conv">0 · Reading the math</a>
+  <a href="#setup">1 · Tiles → ViT → features</a>
+  <a href="#cls" class="vq">2 · CLS attention (Eq. 1)</a>
+  <a href="#norm" class="vq">3 · Min-max + softmax</a>
+  <a href="#agg">4 · Aggregator (Eq. 2–4)</a>
+  <a href="#grads">5 · Gradients handed back</a>
+  <a href="#tal" class="vq">6 · TAL loss (Eq. 5–7)</a>
+  <a href="#two" class="vq">7 · Two-stage update (Eq. 8–15)</a>
+  <a href="#alg">8 · Algorithm 1 + code</a>
+  <a href="#multi">9 · Multi-label (§3.5)</a>
+  <a href="#app">10 · Appendix theory</a>
+  <a href="#exp">11 · Experiments in numbers</a>
+  <a href="#notes">12 · Paper quirks</a>
+</nav>
+<main>
+
+<h1>TAPFM: the math, as matrices</h1>
+<p class="sub">Kumar et al., <i>Single GPU Task Adaptation of Pathology Foundation Models for Whole Slide Image Analysis</i> (arXiv 2506.05184). <b>Hover any symbol</b> to see what it is and its shape.</p>
+
+<div class="hint"><b>The one idea.</b> A ViT foundation model already produces two things for every tile: a <b>feature</b> (its CLS embedding) and an <b>importance</b> (how much its CLS token attends to the image patches). TAPFM uses both directly as attention-MIL pooling: a weighted average of tile features, followed by a logistic classifier. It then fine-tunes the ViT itself. Rather than running one backward pass through everything, it <b>cuts the graph</b>. The classifier trains on detached copies of the features and weights. The gradients that land on those copies are then fed back to the ViT as constants inside a surrogate loss, the “task adaptation loss”.</div>
+<div class="hint" style="background:var(--vq-soft);border-color:var(--vq)"><b>Spoiler, verified numerically in §6.</b> With $\lambda=1$, the setting the paper uses, the gradient of the task adaptation loss is <b>exactly</b> the ordinary end-to-end backprop gradient of $\xLagg$ with respect to $\xtp$. The split changes the <i>order</i> of the updates and lets $\lambda$ re-weight the attention path. It does not change the gradient direction. What makes it fit on one GPU is sampling only $K=75$–$300$ tiles per slide per step.</div>
+
+<!-- ============================ 0 ============================ -->
+<h2 id="conv">0 · How to read this page</h2>
+<p><span class="tag">Paper</span> orange-bar boxes copy the paper’s own equation. <span class="tag vq">Matrix</span> teal-bar boxes rewrite the same thing as matrix algebra, with shapes.</p>
+<p><b>Row convention.</b> Tiles are stacked as rows: $\xZ\in\mathbb{R}^{K\times D}$, and row $i$ is $z_i^\top$, the feature of tile $i$. Vectors are columns. The bag vector $Z$ (italic, not bold, as in the paper) is $D\times1$. The classifier weight $W$ is a <b>row</b> ($1\times D$), so $WZ$ is a number.</p>
+
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th>Value in the paper</th></tr>
+<tr><td>$K$</td><td>tiles in the bag for one training step</td><td>300 / 100 / 75 sampled per WSI per epoch for UNI / GigaPath / H-Optimus-0; all tiles at inference</td></tr>
+<tr><td>$H\times W\times C$</td><td>tile size</td><td>$224\times224\times3$ (40× tiles are cut at 448 and resized)</td></tr>
+<tr><td>$P$</td><td>ViT patch size</td><td>not printed; 16 (UNI, GigaPath), 14 (H-Optimus-0) per the model cards</td></tr>
+<tr><td>$N$</td><td>patch tokens per tile $=(224/P)^2$</td><td>196 or 256; plus 1 CLS token (plus 4 register tokens in H-Optimus-0)</td></tr>
+<tr><td>$D$</td><td>token / feature width</td><td>not printed; 1024 (UNI ViT-L), 1536 (GigaPath and H-Optimus-0, ViT-g)</td></tr>
+<tr><td>$H$</td><td>attention heads (Eq. 1)</td><td>not printed; 16 (UNI), 24 (ViT-g)</td></tr>
+<tr><td>$L$</td><td>transformer layers (appendix only)</td><td>not printed; 24 (UNI), 40 (ViT-g)</td></tr>
+<tr><td>$\lambda$</td><td>attention-loss weight in TAL</td><td>1.0 (ablation over 0.25–1.0)</td></tr>
+<tr><td>$\eta_{\text{PFM}},\ \eta_{\text{agg}}$</td><td>learning rates (AdamW, weight decay $10^{-4}$)</td><td>$10^{-6}$ and $10^{-5}$</td></tr>
+</table>
+<div class="hint"><b>Watch out: reused letters.</b> $H$ is both the tile height and the number of heads. $C$ is both the colour channels and (§3.5) the number of labels. $L$ means layers in the appendix, while $\mathcal{L}$ is a loss. In §4.4 of the paper, $a$ and $b$ are the intercept and slope of a curve fit, not the attention weights or the classifier bias. The $\lambda$ in Appendix A.4 is <i>not</i> the $\lambda$ of Eq. 7.</div>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="setup">1 · Tiles → ViT → one feature per tile <span class="tag">§3.1</span></h2>
+<p>A WSI becomes a bag $X=\{x_1,\dots,x_K\}$ of tiles $x_i\in\mathbb{R}^{H\times W\times C}$ with one slide-level label $y\in\{0,1\}$ (mutation present or absent). The pathology foundation model $f_\theta$ is a ViT that runs on <b>each tile independently</b>.</p>
+<h3>Inside the ViT, for one tile</h3>
+<p>The tile is cut into $N$ patches of $P\times P$ pixels. Each patch is flattened to a row $p_j\in\mathbb{R}^{1\times P^2C}$ and linearly projected. A learnable CLS row is put on top:</p>
+<div class="eq mat"><div class="lab">Matrix · token matrix</div>
+$$ \xT^{(0)}=\begin{bmatrix}c_{\text{cls}}\\ p_1\xE\\ p_2\xE\\ \vdots\\ p_N\xE\end{bmatrix}+\xEpos\ \in\ \mathbb{R}^{(N+1)\times D} $$
+$$ \xT'=\xT^{(l-1)}+\mathrm{MHSA}\big(\mathrm{LN}(\xT^{(l-1)})\big),\qquad \xT^{(l)}=\xT'+\mathrm{MLP}\big(\mathrm{LN}(\xT')\big),\qquad l=1,\dots,L $$
+$$ z_i=f_\theta(x_i)=\big[\xT^{(L)}\big]_{\text{cls}}\in\mathbb{R}^{D},\qquad \xZ=\begin{bmatrix}z_1^\top\\ \vdots\\ z_K^\top\end{bmatrix}\in\mathbb{R}^{K\times D} $$</div>
+<div class="shape">Example for H-Optimus-0: a $224\times224\times3$ tile gives $16\times16=256$ patches, each with $14\cdot14\cdot3=588$ numbers. $\xE$ is $588\times1536$. With CLS and 4 registers, $\xT$ is $261\times1536$, and this runs through 40 layers for each of the $K=75$ tiles. In contrast to the fixed-feature approach, <b>every weight in here receives gradients</b>.</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="cls">2 · CLS attention → tile importance <span class="tag vq">core</span> <span class="tag">§3.2, Eq. 1</span></h2>
+<p>In the <b>last</b> layer, each head $h$ computes an attention matrix over the tokens of one tile:</p>
+<div class="eq mat"><div class="lab">Matrix · one head, one tile</div>
+$$ \xQ^h=\mathrm{LN}(\xT)\,\xWQ^h,\quad \xKk^h=\mathrm{LN}(\xT)\,\xWK^h\ \in\mathbb{R}^{(N+1)\times d_h},\qquad \xAh^h=\mathrm{softmax}_{\text{row}}\!\Big(\frac{\xQ^h\xKk^{h\top}}{\sqrt{d_h}}\Big)\in\mathbb{R}^{(N+1)\times(N+1)} $$</div>
+<p>Row “cls” of $\xAh^h$ says how the CLS token splits its attention over all tokens. Eq. 1 averages that row over the $N$ patch tokens and the $H$ heads:</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 1</div>
+$$ a_i=\frac{1}{H}\sum_{h=1}^{H}\frac{1}{N}\sum_{j=1}^{N}\xAh^h_{\text{cls},j} $$</div>
+<div class="eq mat"><div class="lab">Matrix · what this number really is</div>
+$$ \sum_{j=0}^{N}\xAh^h_{\text{cls},j}=1\ \ (\text{softmax row})\quad\Longrightarrow\quad \sum_{j=1}^{N}\xAh^h_{\text{cls},j}=1-\xAh^h_{\text{cls},\text{cls}}\ \big(-\text{register share}\big) $$
+$$ \tilde a_i=\frac1N\Big(1-\frac1H\sum_{h=1}^{H}\xAh^h_{\text{cls},\text{cls}}\Big)\qquad\text{(no registers)} $$</div>
+<div class="shape">So the tile’s “importance” is a single scalar: <b>the share of CLS attention that goes to image patches rather than to the CLS token itself (or to registers)</b>. It does not say <i>which</i> patches. At the start of training it comes straight from the pretrained model and carries no task information, until fine-tuning changes it. If the sum also included $j=\text{cls}$, every tile would get exactly $1/N$, and the min-max step in §3 would divide 0 by 0. That is why the sum has to skip CLS. This page writes the raw value as $\tilde a_i$ and keeps $a_i$ for the normalized weight that Eq. 2 actually uses.</div>
+
+<h4 class="ex">Worked example: N = 4 patches, H = 2 heads</h4>
+<div class="card">
+<p>CLS rows of the two heads (first entry = CLS→CLS):</p>
+$$ \xAh^1_{\text{cls},:}=[\,\mathbf{0.40}\ |\ 0.30,\ 0.10,\ 0.10,\ 0.10\,],\qquad \xAh^2_{\text{cls},:}=[\,\mathbf{0.20}\ |\ 0.20,\ 0.20,\ 0.20,\ 0.20\,] $$
+$$ \tilde a=\frac12\cdot\frac14\,(0.60+0.80)=0.175=\frac14\big(1-\tfrac{0.40+0.20}{2}\big)\ \checkmark $$
+<p>Head 1 concentrates on patch 1, and head 2 is uniform, but Eq. 1 cannot tell the difference. Only the 0.40 and 0.20 on the CLS column matter.</p>
+</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="norm">3 · Min-max, then softmax <span class="tag vq">core</span> <span class="tag">§3.2 text, Alg. 1 line 12</span></h2>
+<p>The raw values $\tilde a_i$ are all close to $1/N$, so they are rescaled across the $K$ tiles of the bag and then turned into a probability distribution:</p>
+<div class="eq paper"><div class="lab">Paper · Alg. 1, line 12</div>
+$$ \mathbf{a}_{\text{detached}}=\mathrm{softmax}\big(\mathrm{minmax}(\mathbf{a}_{\text{detached}})\big) $$</div>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ m_i=\frac{\tilde a_i-\min_k\tilde a_k}{\max_k\tilde a_k-\min_k\tilde a_k}\in[0,1],\qquad a_i=\frac{e^{m_i}}{\sum_{k=1}^{K}e^{m_k}},\qquad \xa=\mathrm{softmax}(\xm)\in\mathbb{R}^{K} $$</div>
+<h3>The consequence nobody states: the weights can barely differ</h3>
+<div class="eq mat"><div class="lab">Bound</div>
+$$ \frac{a_i}{a_k}=e^{\,m_i-m_k}\le e^{1}\approx2.718,\qquad a_{\max}\le\frac{e}{e+K-1} $$</div>
+<div class="shape">Since every $m_i\in[0,1]$, the most important tile can never get more than <b>e ≈ 2.72 times</b> the weight of the least important one. The extreme case is one tile at $m=1$ with all others at 0. For $K=75$: $a_{\max}=0.0354$, against uniform $1/75=0.0133$. For $K=300$: $0.0090$ against $0.0033$. At inference with ~15,000 tiles: $1.8\times10^{-4}$ against $6.7\times10^{-5}$. In practice, $Z$ is <b>mean pooling with at most an e-fold reweighting</b>. ABMIL is different: its softmax runs over unbounded learned scores, so it can put almost all of the weight on a few tiles.</div>
+
+<div id="smx" class="card" style="padding:12px 16px"></div>
+<script>
+(function(){
+  const host=document.getElementById("smx");
+  host.innerHTML=`<h4>Try it · how sharp can TAPFM’s attention get?</h4>
+  <div style="font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:8px 0">
+   <label>K tiles <input id="smxK" type="range" min="3" max="300" value="75" style="vertical-align:middle"> <b id="smxKv">75</b></label>
+   <label>temperature τ <input id="smxT" type="range" min="0" max="5" value="0" style="vertical-align:middle"> <b id="smxTv">1</b> <span style="color:var(--muted)">(paper: τ = 1; smaller values are a what-if)</span></label>
+  </div>
+  <div id="smxSvg"></div><div id="smxStat" style="font:13.5px/1.6 system-ui,sans-serif;color:var(--muted)"></div>`;
+  const taus=[1,0.5,0.25,0.1,0.05,0.02];
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
+  const raw=[]; for(let i=0;i<300;i++){ const u=rnd(); raw.push(0.0040+0.0006*Math.pow(u,4)); }
+  function draw(){
+    const K=+document.getElementById("smxK").value, tau=taus[+document.getElementById("smxT").value];
+    document.getElementById("smxKv").textContent=K; document.getElementById("smxTv").textContent=tau;
+    const r=raw.slice(0,K), lo=Math.min(...r), hi=Math.max(...r);
+    const m=r.map(v=>(v-lo)/(hi-lo)), ex=m.map(v=>Math.exp(v/tau)), s=ex.reduce((p,q)=>p+q,0);
+    const a=ex.map(v=>v/s).sort((p,q)=>q-p);
+    const W=640,H=170,pad=34, bw=(W-pad-6)/K, top=Math.max(a[0],1/K)*1.12;
+    let g="";
+    a.forEach((v,i)=>{ const h=(H-24)*v/top; g+=`<rect x="${pad+i*bw}" y="${H-12-h}" width="${Math.max(bw-0.6,0.4)}" height="${h}" fill="var(--vq)" opacity=".85"/>`; });
+    const uy=H-12-(H-24)*(1/K)/top;
+    g+=`<line x1="${pad}" x2="${W-4}" y1="${uy}" y2="${uy}" stroke="var(--accent)" stroke-dasharray="4 3"/><text x="${W-6}" y="${uy-5}" text-anchor="end" style="font:11px system-ui;fill:var(--accent)">uniform 1/K</text>`;
+    g+=`<line x1="${pad}" x2="${W-4}" y1="${H-12}" y2="${H-12}" stroke="var(--line)"/><text x="${pad-4}" y="${H-14}" text-anchor="end" style="font:10px system-ui;fill:var(--muted)">0</text>`;
+    g+=`<text x="${pad-4}" y="${H-12-(H-24)*a[0]/top+4}" text-anchor="end" style="font:10px system-ui;fill:var(--muted)">${a[0].toFixed(3)}</text>`;
+    g+=`<text x="${pad}" y="${H}" style="font:10px system-ui;fill:var(--muted)">tiles, sorted by weight</text>`;
+    document.getElementById("smxSvg").innerHTML=`<svg viewBox="0 0 ${W} ${H+4}" width="100%" role="img" aria-label="Bar chart of the K tile weights after min-max and softmax">${g}</svg>`;
+    const ess=1/a.reduce((p,q)=>p+q*q,0);
+    document.getElementById("smxStat").innerHTML=`max weight <b style="color:var(--ink)">${a[0].toFixed(4)}</b> · min <b style="color:var(--ink)">${a[K-1].toFixed(4)}</b> · ratio max/min <b style="color:var(--ink)">${(a[0]/a[K-1]).toFixed(2)}</b> (bound e<sup>1/τ</sup> = ${Math.exp(1/tau).toFixed(tau<0.1?0:2)}) · effective number of tiles 1/Σa² <b style="color:var(--ink)">${ess.toFixed(1)}</b> of ${K}`;
+  }
+  host.addEventListener("input",draw); draw();
+})();
+</script>
+<div class="shape">The raw $\tilde a$ values here are synthetic and skewed so that a few tiles stand out. With $\tau=1$, the effective number of tiles stays close to $K$. Only a temperature well below 1 (not part of TAPFM) would let the pooling concentrate. Edge case: if all $\tilde a_i$ are equal, min-max is $0/0$, so implementations must add an $\varepsilon$.</div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="agg">4 · The aggregator and its loss <span class="tag">§3.2, Eq. 2–4</span></h2>
+<div class="eq paper"><div class="lab">Paper · Eq. 2–4</div>
+$$ Z=\xZ^\top\xa=\sum_{i=1}^{K}a_i z_i,\qquad \hat y=\sigma(WZ+b),\qquad \xLagg(y,\hat y)=-w_y\big[y\log\hat y+(1-y)\log(1-\hat y)\big] $$</div>
+<div class="eq mat"><div class="lab">Matrix · shapes</div>
+$$ \underbrace{Z}_{D\times1}=\underbrace{\xZ^\top}_{D\times K}\underbrace{\xa}_{K\times1},\qquad \underbrace{s}_{1\times1}=\underbrace{W}_{1\times D}Z+b,\qquad \hat y=\sigma(s)=\frac{1}{1+e^{-s}} $$</div>
+<div class="shape">The aggregator parameters are $\xta=\{W,b\}$: just $D+1$ numbers (1,025 for UNI, 1,537 for the ViT-g models). The whole MIL head is a <b>logistic regression on a weighted mean</b>. All the learnable “attention” lives inside the ViT. Both $\xZ$ and $\xa$ come in <b>detached</b>, so $\xLagg$’s backward pass stops at them.</div>
+
+<h3>Gradients of the aggregator (derived; the paper does not write these out)</h3>
+<div class="eq mat"><div class="lab">Derivation</div>
+$$ \frac{\partial\xLagg}{\partial s}=-w_y\Big[y\,\frac{\hat y(1-\hat y)}{\hat y}-(1-y)\frac{\hat y(1-\hat y)}{1-\hat y}\Big]=w_y(\hat y-y)\ \equiv\ c $$
+$$ \nabla_W\xLagg=c\,Z^\top\ \ (1\times D),\qquad \frac{\partial\xLagg}{\partial b}=c,\qquad \xg\equiv\frac{\partial\xLagg}{\partial Z}=c\,W^\top\ \ (D\times1) $$</div>
+<div class="shape">Everything the classifier passes backward for one slide is <b>one scalar</b> $c=w_y(\hat y-y)$ times one fixed direction $W^\top$. For a mutation-positive slide ($y=1$), $c\lt0$. For a negative slide, $c\gt0$. For fixed $\xZ,\xa$, the loss is convex in $(W,b)$, because this is weighted logistic regression. That makes stage 1 of §7 a well-behaved problem.</div>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="grads">5 · The two gradients handed back to the PFM <span class="tag">§3.3</span></h2>
+<div class="eq paper"><div class="lab">Paper · §3.3</div>
+$$ g_{z_i}=\frac{\partial\xLagg}{\partial z_i}=a_i\frac{\partial\xLagg}{\partial Z},\qquad g_{a_i}=\frac{\partial\xLagg}{\partial a_i}=\Big\langle z_i,\frac{\partial\xLagg}{\partial Z}\Big\rangle $$</div>
+<div class="eq mat"><div class="lab">Matrix · both are built from the single vector g</div>
+$$ \underbrace{\xGz}_{K\times D}=\begin{bmatrix}g_{z_1}^\top\\ \vdots\\ g_{z_K}^\top\end{bmatrix}=\xa\,\xg^\top\quad(\textbf{rank 1}),\qquad \underbrace{\xga}_{K\times1}=\xZ\,\xg=c\,\xZ W^\top $$</div>
+<div class="shape">Write $s_i=Wz_i$ for the logit that tile $i$ would produce if it were the whole bag. Then $g_{a_i}=c\,s_i$, and $\sum_i a_i s_i=WZ=s-b$. For a positive slide ($c\lt0$), tiles that “vote mutation” ($s_i\gt0$) get a negative attention gradient, so their weight will be pushed <b>up</b>.</div>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="tal">6 · Task adaptation loss <span class="tag vq">core</span> <span class="tag">§3.3, Eq. 5–7</span></h2>
+<div class="eq paper"><div class="lab">Paper · Eq. 5, 6, 7</div>
+$$ \xLfeat=-\operatorname{tr}(\xZ\xGz^\top)=\sum_{i=1}^{K}\langle z_i,g_{z_i}\rangle=\sum_{i=1}^{K}\sum_{d=1}^{D}z_{i,d}\,g_{i,d} $$
+$$ \xLatt=\xa^\top\xga=\sum_{i=1}^{K}a_i\,g_{a_i},\qquad \xLpfm=\xLfeat+\lambda\,\xLatt $$</div>
+<p>Here $\xGz$ and $\xga$ are <b>constants</b> (detached). Only $\xZ$ and $\xa$ still carry the PFM’s computation graph.</p>
+
+<h3>Why it works: the surrogate-loss identity</h3>
+<div class="eq mat"><div class="lab">Matrix · chain rule, side by side</div>
+$$ \nabla_{\xtp}\xLagg=\underbrace{\sum_{i=1}^{K}\Big(\frac{\partial z_i}{\partial\xtp}\Big)^{\!\top}\frac{\partial\xLagg}{\partial z_i}}_{\text{feature path}}+\underbrace{\sum_{i=1}^{K}\frac{\partial\xLagg}{\partial a_i}\,\frac{\partial a_i}{\partial\xtp}}_{\text{attention path}} $$
+$$ \nabla_{\xtp}\xLfeat=\sum_{i=1}^{K}\Big(\frac{\partial z_i}{\partial\xtp}\Big)^{\!\top}g_{z_i},\qquad \nabla_{\xtp}\xLatt=\sum_{i=1}^{K}g_{a_i}\,\frac{\partial a_i}{\partial\xtp} $$
+$$ \Longrightarrow\quad \nabla_{\xtp}\xLpfm=\nabla^{\text{feature}}_{\xtp}\xLagg+\lambda\,\nabla^{\text{attention}}_{\xtp}\xLagg\ \ \overset{\lambda=1}{=}\ \ \nabla_{\xtp}\xLagg $$</div>
+<div class="card">
+<h4>Numerical check (run while writing this page)</h4>
+<p style="font:14px/1.55 system-ui,sans-serif">Toy PFM: $z_i=\tanh(\Theta x_i)$, $\tilde a_i=\sigma(u^\top z_i)$, followed by min-max, softmax, Eq. 2–4 and a weighted BCE, with $K=4$, $D=3$. Gradients with respect to $\Theta$ were taken by central finite differences.</p>
+<table>
+<tr><th>Comparison</th><th>max abs. difference</th></tr>
+<tr><td>end-to-end $\nabla\xLagg$ vs $\nabla(\xLfeat+\xLatt)$, $\lambda=1$</td><td>$2.2\times10^{-10}$ (gradient size 0.89)</td></tr>
+<tr><td>end-to-end vs $\nabla\xLfeat$ only, $\lambda=0$</td><td>$0.44$</td></tr>
+</table>
+<p style="font:13.5px/1.5 system-ui,sans-serif;color:var(--muted)">The identity holds when the $\xa$ in Eq. 6 is the <b>normalized</b> one, after min-max and softmax, which matches Eq. 2. If the raw $\tilde{\mathbf a}$ were used instead, the attention path would skip the Jacobian of min-max and softmax and would no longer equal backprop.</p>
+</div>
+
+<h3>Value of the loss: both terms are the same number</h3>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xLfeat=\operatorname{tr}(\xZ\xGz^\top)=\operatorname{tr}(\xZ\,\xg\,\xa^\top)=\xa^\top\xZ\,\xg=Z^\top\xg=c\,(s-b),\qquad \xLatt=\xa^\top\xZ\,\xg=c\,(s-b) $$</div>
+<div class="shape">The two terms have the same value and different gradient paths: one differentiates through $\xZ$, the other through $\xa$. The paper reads $\xLfeat$ as “a first-order approximation of the effect of feature changes”, and indeed $\xLagg(\xZ+\Delta\xZ)\approx\xLagg(\xZ)+\langle\Delta\xZ,\xGz\rangle_F$.</div>
+
+<div class="hint"><b>Sign in Eq. 5.</b> The paper writes $-\operatorname{tr}(\xZ\xGz^\top)=\sum_i\langle z_i,g_{z_i}\rangle$, but the two sides differ by a sign. Only the “+” version moves $z_i$ along $-g_{z_i}$, which decreases $\xLagg$. Minimizing $-\operatorname{tr}(\cdot)$ would push the PFM to <i>increase</i> the classification loss. Read Eq. 5 as $\xLfeat=+\operatorname{tr}(\xZ\xGz^\top)$.</div>
+
+<h4 class="ex">Worked example: K = 3 tiles, D = 2, positive slide</h4>
+<div class="card">
+<p>$\xZ=\begin{bmatrix}1&0\\0&1\\1&1\end{bmatrix}$, raw $\tilde{\mathbf a}=(0.30,0.10,0.20)$, $W=(2,-1)$, $b=0$, $y=1$, $w_y=1$.</p>
+$$ \xm=(1,\ 0,\ 0.5)\ \Rightarrow\ \xa=(0.5065,\ 0.1863,\ 0.3072),\qquad Z=\xZ^\top\xa=(0.8137,\ 0.4935)^\top $$
+$$ s=WZ=1.1338,\quad \hat y=0.7565,\quad \xLagg=0.279 $$
+$$ c=\hat y-y=-0.2435,\qquad \xg=cW^\top=(-0.4869,\ 0.2435)^\top $$
+$$ \xGz=\xa\xg^\top=\begin{bmatrix}-0.2466&0.1233\\-0.0907&0.0454\\-0.1496&0.0748\end{bmatrix} $$
+$$ s_i=Wz_i=(2,\,-1,\,1),\qquad \xga=c\,s_i=(-0.4869,\ 0.2435,\ -0.2435) $$
+$$ \xLfeat=\xLatt=c\,s=-0.276 $$
+<p>Gradient descent on $\xLatt$ pushes $a_1$ up most (tile 1 votes mutation strongly), $a_3$ up, and $a_2$ down. Gradient descent on $\xLfeat$ moves every $z_i$ along $+W^\top=(2,-1)$, which raises every tile’s logit, and each tile moves in proportion to its weight $a_i$.</p>
+</div>
+<p><b>What $\lambda$ does.</b> It scales only the attention path. $\lambda=0$ means “fine-tune features only”, which is how the paper builds its fine-tuned baselines. $\lambda=1$ is plain backprop. The ablation (0.25, 0.5, 0.75, 1.0) found $\lambda=1$ best: the <b>unmodified</b> end-to-end gradient won.</p>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="two">7 · The two-stage update <span class="tag vq">core</span> <span class="tag">§3.4, Eq. 8–15, Prop. 1</span></h2>
+<div class="card" style="padding:10px 12px">
+<svg viewBox="0 0 680 250" width="100%" role="img" aria-label="Forward pass from tiles through the PFM to detached features and attention, then the aggregator and loss. Backward: aggregator update, then detached gradients form the task adaptation loss that updates the PFM.">
+<style>
+.bx{fill:var(--panel);stroke:var(--line);stroke-width:1.2}.bx.p{stroke:var(--accent)}.bx.a{stroke:var(--vq)}
+.t1{font:600 12.5px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.t2{font:11px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.fw{stroke:var(--ink);stroke-width:1.4;fill:none}.bw{stroke:var(--accent);stroke-width:1.4;fill:none;stroke-dasharray:5 4}.bw2{stroke:var(--vq);stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+.cut{font:15px system-ui;fill:var(--accent);text-anchor:middle}.lg{font:11px system-ui,sans-serif;fill:var(--muted)}
+</style>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+<rect class="bx" x="8" y="30" width="78" height="52" rx="7"/><text class="t1" x="47" y="53">tiles X</text><text class="t2" x="47" y="70">K×224×224×3</text>
+<rect class="bx p" x="108" y="24" width="120" height="64" rx="7"/><text class="t1" x="168" y="49">PFM f_θ (ViT)</text><text class="t2" x="168" y="66">θ_PFM, η = 1e-6</text>
+<rect class="bx" x="250" y="30" width="92" height="52" rx="7"/><text class="t1" x="296" y="53">Z, ã</text><text class="t2" x="296" y="70">K×D, K</text>
+<text class="cut" x="362" y="61">✂</text><text class="lg" x="362" y="100" text-anchor="middle">detach</text>
+<rect class="bx a" x="384" y="18" width="178" height="76" rx="7"/><text class="t1" x="473" y="41">a = softmax(minmax ã)</text><text class="t1" x="473" y="60">Z = Zᵀa,  ŷ = σ(WZ+b)</text><text class="t2" x="473" y="80">θ_agg = {W, b}, η = 1e-5</text>
+<rect class="bx" x="590" y="30" width="80" height="52" rx="7"/><text class="t1" x="630" y="53">𝓛_agg</text><text class="t2" x="630" y="70">weighted BCE</text>
+<path class="fw" d="M86,56 H106" marker-end="url(#ah)"/><path class="fw" d="M228,56 H248" marker-end="url(#ah)"/><path class="fw" d="M342,56 H382" marker-end="url(#ah)"/><path class="fw" d="M562,56 H588" marker-end="url(#ah)"/>
+<path class="bw2" d="M630,30 C630,6 584,4 568,14" marker-end="url(#ah)"/><text class="lg" x="473" y="11" text-anchor="middle">① update θ_agg</text>
+<rect class="bx a" x="384" y="160" width="178" height="58" rx="7"/><text class="t1" x="473" y="184">G_z = a gᵀ,  g_a = Z g</text><text class="t2" x="473" y="203">g = ∂𝓛_agg/∂Z = c Wᵀ</text>
+<path class="bw2" d="M630,82 C630,150 600,189 564,189" marker-end="url(#ah)"/>
+<text class="cut" x="362" y="194">✂</text><text class="lg" x="362" y="232" text-anchor="middle">detach</text>
+<rect class="bx p" x="120" y="160" width="220" height="58" rx="7"/><text class="t1" x="230" y="184">𝓛_PFM = ⟨Z, G_z⟩ + λ aᵀ g_a</text><text class="t2" x="230" y="203">G_z, g_a constants; λ = 1</text>
+<path class="bw" d="M384,189 H342" marker-end="url(#ah)"/>
+<path class="bw" d="M168,160 V90" marker-end="url(#ah)"/><text class="lg" x="176" y="128">② update θ_PFM</text>
+<text class="lg" x="8" y="246">solid: forward · dashed: backward · ✂: graph cut</text>
+</svg>
+</div>
+<p>The paper compares this with a single joint graph:</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 8 (joint) vs Eq. 9–10 (TAPFM)</div>
+$$ \nabla_{\xta,\xtp}\mathcal{L}=\Big(\frac{\partial\xLagg}{\partial\hat y}\frac{\partial\hat y}{\partial\xta},\ \ \frac{\partial\xLagg}{\partial\hat y}\frac{\partial\hat y}{\partial Z}\Big(\frac{\partial Z}{\partial\xZ}\frac{\partial\xZ}{\partial\xtp}+\frac{\partial Z}{\partial\xa}\frac{\partial\xa}{\partial\xtp}\Big)\Big) $$
+$$ \nabla_{\xta}\xLagg=\frac{\partial\xLagg}{\partial\hat y}\cdot\frac{\partial\hat y}{\partial\xta},\qquad \nabla_{\xtp}\xLpfm=\mathrm{detach}\Big(\frac{\partial\xLagg}{\partial Z}\Big)\cdot\Big(\frac{\partial Z}{\partial\xa}\frac{\partial\xa}{\partial\xtp}+\frac{\partial Z}{\partial\xZ}\frac{\partial\xZ}{\partial\xtp}\Big) $$</div>
+<table>
+<tr><th>Jacobian</th><th>Formula</th><th>Shape</th></tr>
+<tr><td>$\partial\xLagg/\partial Z$</td><td>$c\,W$ (row form of $\xg$)</td><td>$1\times D$</td></tr>
+<tr><td>$\partial Z/\partial\xa$</td><td>$\xZ^\top$</td><td>$D\times K$</td></tr>
+<tr><td>$\partial Z/\partial\,\mathrm{vec}(\xZ)$</td><td>$\xa^\top\otimes\mathbf{I}_D=[\,a_1\mathbf{I}\ \cdots\ a_K\mathbf{I}\,]$</td><td>$D\times KD$</td></tr>
+<tr><td>$\partial\xa/\partial\xtp$, $\partial\,\mathrm{vec}(\xZ)/\partial\xtp$</td><td>backprop through the ViT for all $K$ tiles</td><td>$K\times|\theta|$, $KD\times|\theta|$</td></tr>
+</table>
+<p><b>Read Eq. 10 against Eq. 8.</b> $\mathrm{detach}(\cdot)$ only stops gradients from flowing <i>through</i> a quantity. It does not change the quantity’s value. Eq. 10 is therefore exactly the $\xtp$ half of Eq. 8. The two schemes differ in the following:</p>
+<table>
+<tr><th></th><th>Joint end-to-end</th><th>TAPFM</th></tr>
+<tr><td>direction for $\xtp$</td><td>$\nabla\xLagg$</td><td>same when $\lambda=1$; the attention path is scaled by $\lambda$ otherwise</td></tr>
+<tr><td>update order</td><td>both from the same backward pass</td><td>aggregator first (Alg. line 15), then PFM (line 21)</td></tr>
+<tr><td>$\xta$ used inside $\xGz,\xga$</td><td>$\theta_{\text{agg}}^{t-1}$</td><td>Alg. 1 reads them from the line-15 backward, so $\theta_{\text{agg}}^{t-1}$. Eq. 15 writes $\theta_{\text{agg}}^{t}$, which would need a second aggregator forward. The paper does not say which.</td></tr>
+<tr><td>separate learning rates</td><td>possible with optimizer parameter groups</td><td>$10^{-6}$ and $10^{-5}$</td></tr>
+<tr><td>peak memory</td><td>ViT graph for $K$ tiles</td><td>the same: the ViT graph must survive from line 6 to line 21</td></tr>
+</table>
+
+<h3>Proposition 1 in plain terms</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 12–15</div>
+$$ \text{“joint”: }\ \theta_{\text{PFM}}^{t}=\theta_{\text{PFM}}^{t-1}-\eta_{\text{PFM}}\nabla\xLagg(\theta_{\text{PFM}}^{t-1},\theta_{\text{agg}}^{t-1}),\qquad \theta_{\text{agg}}^{t}=\theta_{\text{agg}}^{t-1}-\eta_{\text{agg}}\nabla\xLagg(\theta_{\text{PFM}}^{t},\theta_{\text{agg}}^{t-1}) $$
+$$ \text{TAPFM: }\ \theta_{\text{agg}}^{t}=\theta_{\text{agg}}^{t-1}-\eta_{\text{agg}}\nabla\xLagg(\mathrm{detach}(\theta_{\text{PFM}}^{t-1}),\theta_{\text{agg}}^{t-1}),\qquad \theta_{\text{PFM}}^{t}=\theta_{\text{PFM}}^{t-1}-\eta_{\text{PFM}}\nabla\xLpfm(\theta_{\text{PFM}}^{t-1},\mathrm{detach}(\theta_{\text{agg}}^{t})) $$</div>
+<div class="shape">Both pairs are <b>alternating</b> (Gauss–Seidel) schemes. Eq. 12–13 updates the PFM first and Eq. 14–15 updates the aggregator first. True joint SGD would use $(t-1)$ for both. Every gradient method has the “each parameter set chases the other” feedback loop the paper describes, so detaching does not remove it. It only fixes which update goes first. Proposition 1 states an update order, not a stability bound (it gives no step-size or Lipschitz condition). In practice, stability more plausibly comes from the tiny PFM learning rate and from stage 1 being a convex problem (§4).</div>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="alg">8 · Algorithm 1, with shapes <span class="tag">Alg. 1</span></h2>
+<div class="algo">
+<span class="ln">4</span>$\mathbf{X}\in\mathbb{R}^{H\times W\times C\times K}$ <span style="color:var(--muted)">// sample K tiles of slide b</span><br>
+<span class="ln">6</span>$(\xZ,\ \{\xAh^h\})=f_\theta(\mathbf{X})$ <span style="color:var(--muted)">// K×D, and K×H×(N+1)×(N+1) last-layer maps</span><br>
+<span class="ln">7</span>$\tilde a_i=\frac{1}{HN}\sum_h\sum_{j}\xAh^h_{\text{cls},j}$ <span style="color:var(--muted)">// K</span><br>
+<span class="ln">9–10</span>$\xZ_{\text{det}},\ \tilde{\mathbf a}_{\text{det}}\leftarrow\mathrm{detach}(\cdot)$<br>
+<span class="ln">12</span>$\xa=\mathrm{softmax}(\mathrm{minmax}(\tilde{\mathbf a}_{\text{det}}))$ <span style="color:var(--muted)">// K, sums to 1</span><br>
+<span class="ln">13</span>$Z=\xZ_{\text{det}}^\top\xa$ <span style="color:var(--muted)">// D</span><br>
+<span class="ln">14</span>$\hat y=\sigma(WZ+b)$, $\ \xLagg$ <span style="color:var(--muted)">// scalar</span><br>
+<span class="ln">15</span>$\xta\leftarrow\xta-\eta_{\text{agg}}\nabla\xLagg$ <span style="color:var(--muted)">// D+1 numbers</span><br>
+<span class="ln">17–18</span>$\xGz=\xa\xg^\top,\ \ \xga=\xZ\xg$ <span style="color:var(--muted)">// K×D (rank 1), K, detached</span><br>
+<span class="ln">20</span>$\xLpfm=\langle\xZ,\xGz\rangle_F+\lambda\,\xa^\top\xga$ <span style="color:var(--muted)">// Z, a still attached</span><br>
+<span class="ln">21</span>$\xtp\leftarrow\xtp-\eta_{\text{PFM}}\nabla\xLpfm$ <span style="color:var(--muted)">// one backward through the ViT</span>
+</div>
+<p>A minimal PyTorch sketch of the same loop. This is <b>not</b> the authors’ code, which is at <code>github.com/pfmadaptation/tapfm</code>. It follows §6, so the attention loss uses the normalized $\xa$:</p>
+<pre class="algo" style="line-height:1.55;overflow-x:auto;font-size:13px"><code style="background:none;padding:0">Z, a_raw = pfm(tiles)                         # K×D, K   (graph kept)
+a = torch.softmax(minmax(a_raw), dim=0)       # K        (graph kept)
+
+Zd = Z.detach().requires_grad_()              # leaf copies for the head
+ad = a.detach().requires_grad_()
+logit = head(Zd.T @ ad)                       # W·Z + b
+L_agg = weighted_bce(logit, y)
+opt_agg.zero_grad(); L_agg.backward(); opt_agg.step()   # also fills Zd.grad, ad.grad
+
+G_z, g_a = Zd.grad, ad.grad                   # constants: K×D, K
+L_pfm = (Z * G_z).sum() + lam * (a * g_a).sum()
+opt_pfm.zero_grad(); L_pfm.backward(); opt_pfm.step()</code></pre>
+
+<!-- ============================ 9 ============================ -->
+<h2 id="multi">9 · Multi-label: four mutations at once <span class="tag">§3.5</span></h2>
+<div class="eq paper"><div class="lab">Paper · §3.5</div>
+$$ y=[y^1,\dots,y^C],\qquad \xLagg=\sum_{j=1}^{C}\alpha_j\,\xLagg^{j},\qquad \alpha_j=\frac{n}{n_j^{+}} $$</div>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \underbrace{\hat{\mathbf y}}_{C\times1}=\sigma\big(\underbrace{W}_{C\times D}Z+\underbrace{b}_{C\times1}\big),\qquad \xg=W^\top\big(\boldsymbol{\alpha}\odot\mathbf{w}\odot(\hat{\mathbf y}-\mathbf{y})\big)\in\mathbb{R}^{D},\qquad \xGz=\xa\xg^\top\ \ (\text{still rank 1}) $$</div>
+<div class="shape">All $C$ heads share the same pooled $Z$ and the same tile weights $\xa$. The PFM still receives one direction per slide, now a weighted mix of the $C$ rows of $W$. With the institutional prevalences (EGFR 26%, KRAS 27%, MET 4%, ALK 3%), $\alpha\approx(3.8,\ 3.7,\ 25,\ 33)$. A MET or ALK error therefore pushes $\xg$ about 7–9× harder than an EGFR error.</div>
+
+<!-- ============================ 10 ============================ -->
+<h2 id="app">10 · Appendix theory <span class="tag">App. A.1–A.5</span></h2>
+
+<h3>A.1 · Permutation invariance (Theorem 1)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 16–23</div>
+$$ \xZ_\pi=\xP\xZ,\quad \xa_\pi=\xP\xa\quad\Longrightarrow\quad Z(X_\pi)=(\xP\xZ)^\top(\xP\xa)=\xZ^\top\xP^\top\xP\,\xa=\xZ^\top\xa=Z(X) $$</div>
+<div class="shape">$\xa_\pi=\xP\xa$ needs min-max and softmax to be permutation-<i>equivariant</i>, which both are, since they treat all tiles symmetrically. Note that this is invariance to <b>order</b>, not to <b>which</b> tiles are present. In training, $Z$ is computed from a random subset of $K$ tiles, so it is a random variable. At inference, all tiles are used.</div>
+
+<h3>A.2 · Time complexity (Theorem 2)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 30</div>
+$$ \mathcal{O}\big(K\cdot C_{\text{ViT}}\big),\qquad C_{\text{ViT\_fwd}}=\mathcal{O}\big(P^2CD+L N^2D+L N D^2\big) $$</div>
+<div class="shape">Which term dominates? Per layer and token, the projections and MLP cost about $24D^2$ multiply-adds (MLP ratio 4), and the attention scores cost about $4ND$. Their ratio is $N/(6D)\approx3\%$ for these models ($N\approx200$–$260$, $D=1024$–$1536$). The $LND^2$ term dominates, not the quadratic $N^2$ term. Everything outside the ViT (Eq. 1, pooling, the head, both TAL terms) costs $\mathcal{O}(KHN+KD)$, which is negligible.</div>
+
+<h3>A.3 · Space complexity (Theorem 3): why K = 300 / 100 / 75</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 32</div>
+$$ \mathcal{O}\big(|\xtp|+K\,(S_{\text{act}}+S_{\text{grad}})\big),\qquad S_{\text{act}}=\mathcal{O}(LND+LHN^2) $$</div>
+<p>Memory grows linearly in $K$, so $K$ is simply the largest bag that fits. A back-of-envelope check with the 80 GB H100 reproduces the paper’s three tile counts surprisingly well. <b>This is our estimate, not from the paper.</b> Assumptions: AdamW in fp32 (weights + grads + 2 moments = 16 bytes/param), and per-layer activations $\approx sD(34+5Hs/D)$ bytes in 16-bit (Korthikanti et al., 2022), with $s=N+1$ (+ registers).</p>
+<table>
+<tr><th>PFM</th><th>params</th><th>weights + optimizer</th><th>est. activations / tile</th><th>budget / tile = (80 GB − opt.) / K</th></tr>
+<tr><td>UNI (ViT-L/16, s = 197)</td><td>≈ 0.30 B</td><td>≈ 4.9 GB</td><td>≈ 0.24 GB</td><td>(80 − 4.9) / 300 ≈ 0.25 GB</td></tr>
+<tr><td>GigaPath (ViT-g/16, s = 197)</td><td>≈ 1.1 B</td><td>≈ 18 GB</td><td>≈ 0.60 GB</td><td>(80 − 18) / 100 ≈ 0.62 GB</td></tr>
+<tr><td>H-Optimus-0 (ViT-g/14, s = 261)</td><td>≈ 1.1 B</td><td>≈ 18 GB</td><td>≈ 0.87 GB</td><td>(80 − 18) / 75 ≈ 0.83 GB</td></tr>
+</table>
+<div class="shape">Paper slip: it writes $|\xtp|=\mathcal{O}(LND^2)$. Parameter count does not depend on the number of tokens $N$. It is $\mathcal{O}(LD^2)$.</div>
+
+<h3>A.4 · “No catastrophic forgetting” (Proposition 2)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 33, 35, 38–39</div>
+$$ \xF=\mathbb{E}_{p(x,y)}\big[\nabla_{\xtp}\log p(z|x)\,\nabla_{\xtp}\log p(z|x)^\top\big],\qquad \Delta\xtp=-\eta\,\xF^{-1}\nabla_{\xtp}\mathcal{L}_{\text{task}} $$
+$$ \Delta\xtp\approx-\eta\,(\mathbf{I}+\lambda\xF)^{-1}\nabla\mathcal{L}_{\text{task}}\ \xrightarrow{\ \lambda\to\infty\ }\ -\eta\lambda^{-1}\xF^{-1}\nabla\mathcal{L}_{\text{task}} $$</div>
+<div class="shape">The Fisher matrix $\xF$ ($|\theta|\times|\theta|$) measures how sensitive the pretrained model is to each parameter direction. A natural-gradient step $\xF^{-1}\nabla$ moves less along sensitive directions. The limit in Eq. 39 is correct algebra when $\xF$ is invertible. However, as §6 shows, TAPFM’s actual PFM gradient is the plain $\nabla\xLagg$ when $\lambda=1$, and no $\xF$ appears anywhere in Algorithm 1. Also, this $\lambda$ is a regularization strength, not the TAL weight. Read A.4 as motivation. The concrete safeguards against drift are the learning rate of $10^{-6}$ and the ≤ 20 epochs.</div>
+
+<h3>A.5 · Cosine regularizer (tested, no effect)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 40–41</div>
+$$ \xLreg=\sum_{i=1}^{K}\big(1-\cos(z_i,g_{z_i})\big),\qquad \cos(z_i,g_{z_i})=\frac{\langle z_i,g_{z_i}\rangle}{\|z_i\|_2\,\|g_{z_i}\|_2},\qquad \xLpfm=\xLfeat+\lambda\xLatt+\beta\xLreg $$</div>
+<div class="shape">Because $g_{z_i}=a_i\xg$ with $a_i\gt0$, $\cos(z_i,g_{z_i})=\cos(z_i,\xg)$: every tile is compared with the <b>same</b> direction $\xg=cW^\top$. Minimizing $1-\cos$ rotates each $z_i$ <i>towards</i> $+\xg$. To first order, that direction increases $\xLagg$, so the regularizer partly opposes $\xLfeat$, which moves $z_i$ along $-\xg$. This fits the paper’s finding that it made no significant difference. $\beta$ is not reported.</div>
+
+<!-- ============================ 11 ============================ -->
+<h2 id="exp">11 · Experiments in numbers <span class="tag">§4</span></h2>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>tasks</td><td>FGFR3 in BLCA; EGFR in LUAD; multi-label EGFR/KRAS/MET/ALK in LUAD</td></tr>
+<tr><td>data</td><td>institutional 2,030 BLCA + 8,820 LUAD (80/10/10 split); external TCGA-BLCA 260, TCGA-LUAD 438</td></tr>
+<tr><td>optimizer</td><td>AdamW, wd $10^{-4}$, lr $10^{-6}$ (PFM) / $10^{-5}$ (agg), cosine warm restarts $T_0=10,\ T_{\text{mult}}=2$</td></tr>
+<tr><td>batch, epochs</td><td>1 WSI per step; 20 epochs for TAPFM (50 for baselines)</td></tr>
+<tr><td>augmentation</td><td>horizontal flip, 90/180/270° rotation, Gaussian blur</td></tr>
+<tr><td>cost</td><td>BLCA training 12 h / 21 h / 24 h; inference 4.85 / 6.38 / 7.15 min per WSI (UNI / GigaPath / H-Optimus-0)</td></tr>
+</table>
+
+<h3>Reading the convergence fits</h3>
+<div class="eq paper"><div class="lab">Paper · §4.4</div>
+$$ \log\mathcal{L}_k=a+b\,k\quad\Longrightarrow\quad \mathcal{L}_k=e^{a}\,e^{bk},\qquad \text{loss halves every }\ \frac{\ln 2}{|b|}\ \text{epochs} $$</div>
+<table>
+<tr><th>Ablation</th><th>$b$</th><th>$R^2$</th><th>half-life (epochs)</th></tr>
+<tr><td>$\lambda=0.25$ / $0.5$ / $0.75$ / $1.0$</td><td>−0.0701 / −0.0718 / −0.0706 / −0.0810</td><td>0.97–0.98</td><td>9.9 / 9.7 / 9.8 / <b>8.6</b></td></tr>
+<tr><td>25 / 50 / 75 tiles per WSI</td><td>−0.0532 / −0.0569 / −0.0725</td><td>0.97–0.98</td><td>13.0 / 12.2 / <b>9.6</b></td></tr>
+</table>
+
+<h3>Results excerpt (AUC, Table 1)</h3>
+<table>
+<tr><th>Model</th><th>BLCA inst.</th><th>BLCA TCGA</th><th>LUAD inst.</th><th>LUAD TCGA</th></tr>
+<tr><td>H-Optimus-0 + ABMIL (fixed PFM)</td><td>0.8412</td><td>0.8786</td><td>0.7742</td><td>0.8295</td></tr>
+<tr><td>H-Optimus-0 + ABMIL (fine-tuned, λ = 0 style)</td><td>0.8512</td><td>0.8874</td><td>0.8189</td><td>0.8529</td></tr>
+<tr><td><b>H-Optimus-0 (TAPFM)</b></td><td><b>0.8647</b></td><td><b>0.9021</b></td><td><b>0.8491</b></td><td><b>0.8553</b></td></tr>
+<tr><td>UNI + ABMIL (fine-tuned)</td><td>0.8193</td><td>0.8237</td><td>0.7581</td><td>0.7922</td></tr>
+<tr><td>UNI (TAPFM)</td><td>0.8415</td><td>0.8536</td><td>0.8175</td><td>0.8309</td></tr>
+</table>
+<p>Multi-label (Table 2), H-Optimus-0 (TAPFM): macro AUC 0.8510 on the institutional set and 0.8439 on TCGA. The per-mutation AUCs are EGFR 0.8665, KRAS 0.8153, MET 0.8420, ALK 0.8702 (institutional).</p>
+
+<!-- ============================ 12 ============================ -->
+<h2 id="notes">12 · Things in the paper to be aware of</h2>
+<ul>
+<li><b>Eq. 5 sign.</b> $-\operatorname{tr}(\xZ\xGz^\top)\ne\sum_i\langle z_i,g_{z_i}\rangle$. Only the “+” form decreases $\xLagg$ (§6).</li>
+<li><b>TAL with $\lambda=1$ is ordinary backprop</b> for $\xtp$ (§6, checked numerically). The novelty is the CLS-attention pooling, the update order, and the option to re-weight the attention path. The gradient itself is not new.</li>
+<li><b>Proposition 1</b> compares two alternating schemes. Eq. 12–13 is not simultaneous “joint” training, and no stability bound is proven (§7).</li>
+<li><b>Which $\xa$?</b> Eq. 1 defines the raw weights, line 12 normalizes them, and Eq. 2 and Eq. 6 both just say $\xa$. The gradient identity needs the normalized one in Eq. 6.</li>
+<li><b>Eq. 1 measures CLS self-attention.</b> Since a softmax row sums to 1, $\tilde a_i=(1-\overline{A}_{\text{cls,cls}})/N$ (§2). With registers (H-Optimus-0), register attention is subtracted too.</li>
+<li><b>Min-max + softmax</b> caps the weight ratio at $e$, so pooling is close to the mean (§3). It is undefined when all tiles tie.</li>
+<li><b>Baselines mix two changes.</b> The fine-tuned baselines ($\lambda=0$) use a different aggregator (ABMIL, CLAM, …) <i>and</i> drop the attention-path gradient, so Table 1 cannot separate the two effects.</li>
+<li><b>Train/test bag mismatch.</b> Training uses $K\le300$ sampled tiles, while inference uses all of them, often thousands. Because the weights are nearly uniform, $Z$ approaches the mean of all tile features either way.</li>
+<li><b>Notation.</b> $Z$ is both the matrix (bold) and the bag vector (italic). Line 14 writes $f_{\theta_{agg}}(z)$ for $f_{\theta_{agg}}(Z)$. “TAPM” in §4 is a typo for TAPFM. A.3 writes $|\xtp|=\mathcal{O}(LND^2)$, which should be $\mathcal{O}(LD^2)$. The $\lambda$ of A.4 is a different $\lambda$.</li>
+<li><b>Not reported:</b> class weights $w_y$ for the binary tasks, $\beta$ for A.5, mixed precision or gradient checkpointing settings, and which layers are fine-tuned (all, presumably).</li>
+</ul>
+
+</main>
+</div>
+<div id="tipbox"></div>
+
+<script>
+/* ---------- symbol dictionary: key -> [name, description, shape (TeX), "in the experiment" (optional)] ---------- */
+const TIPS = {
+  Zm:["Z — tile feature matrix","One row per tile: the CLS embedding z_i from the PFM’s last layer. Bold Z in the paper.","K\\times D","K = 300 / 100 / 75 (training); D = 1024 (UNI) or 1536 (GigaPath, H-Optimus-0)"],
+  a:["a — tile weights (normalized)","Attention weights after min-max scaling and softmax. Positive, sum to 1, and max/min ratio ≤ e. Used in Eq. 2 (and, for the gradient identity, in Eq. 6).","K\\times1"],
+  m:["m — min-max scaled attention","(ã − min ã) / (max ã − min ã): every entry in [0, 1].","K\\times1"],
+  Gz:["G_z — feature-gradient matrix","Row i = ∂𝓛_agg/∂z_i = a_i g. Rank 1: G_z = a gᵀ. Detached before it enters 𝓛_feature.","K\\times D"],
+  ga:["g_a — attention-gradient vector","Entry i = ∂𝓛_agg/∂a_i = ⟨z_i, g⟩ = c·s_i. Detached before it enters 𝓛_attention.","K\\times1"],
+  g:["g — gradient at the bag vector","∂𝓛_agg/∂Z = w_y(ŷ − y)·Wᵀ. Every tile’s feature gradient is a multiple of this one vector.","D\\times1"],
+  Ah:["A^h — attention matrix of head h","Row-softmax of QKᵀ/√d_h in the PFM’s last layer. Row ‘cls’ is how the CLS token splits its attention over all tokens; each row sums to 1.","(N+1)\\times(N+1)","N+1 = 197 (UNI, GigaPath); 261 incl. 4 registers (H-Optimus-0)"],
+  T:["T — token matrix","CLS token + N patch tokens (+ registers) of one tile, one row each. T⁽ˡ⁾ after layer l.","(N+1)\\times D"],
+  E:["E — patch embedding","Linear map from a flattened P×P×C patch to a D-dimensional token.","P^2C\\times D","768×1024 (UNI), 768×1536 (GigaPath), 588×1536 (H-Optimus-0)"],
+  Epos:["E_pos — position embedding","Learned per-position vectors added to the tokens.","(N+1)\\times D"],
+  Q:["Q^h — queries","Each token’s query in head h.","(N+1)\\times d_h","d_h = D/H = 64 for all three PFMs"],
+  Kk:["K^h — keys","Each token’s key in head h. (Not the tile count K.)","(N+1)\\times d_h"],
+  WQ:["W_Q^h — query projection","Learned, part of θ_PFM.","D\\times d_h"],
+  WK:["W_K^h — key projection","Learned, part of θ_PFM.","D\\times d_h"],
+  P:["P_π — permutation matrix","Identity with rows shuffled; P_π Z reorders the tiles. Orthogonal: P_πᵀP_π = I.","K\\times K"],
+  F:["F — Fisher information matrix","Expected outer product of score gradients: how sensitive the pretrained model is to each parameter direction.","|\\theta_{PFM}|\\times|\\theta_{PFM}|"],
+  tp:["θ_PFM — foundation-model parameters","All ViT weights. Updated only through 𝓛_PFM.","|\\theta_{PFM}|","≈0.3 B (UNI), ≈1.1 B (GigaPath, H-Optimus-0); lr 1e-6"],
+  ta:["θ_agg — aggregator parameters","{W, b}: one logistic-regression layer on the pooled vector.","D+1\\ \\ (C(D+1)\\ \\text{multi-label})","1,025 (UNI) or 1,537; lr 1e-5"],
+  Lagg:["𝓛_agg — aggregator loss","Class-weighted binary cross-entropy of the slide prediction (Eq. 4).","\\text{scalar}"],
+  Lpfm:["𝓛_PFM — task adaptation loss (TAL)","𝓛_feature + λ·𝓛_attention, built from detached gradients. Its gradient = end-to-end gradient when λ = 1.","\\text{scalar}","λ = 1.0"],
+  Lfeat:["𝓛_feature — feature alignment loss","⟨Z, G_z⟩_F with G_z constant: moves each tile feature along −g_{z_i}.","\\text{scalar}"],
+  Latt:["𝓛_attention — attention loss","aᵀg_a with g_a constant: moves each tile weight along −g_{a_i}.","\\text{scalar}"],
+  Lreg:["𝓛_reg — cosine regularizer","Σ(1 − cos(z_i, g_{z_i})). Tested in A.5; no significant effect.","\\text{scalar}"]
+};
+
+/* macro name, tip key, tex */
+const MAC = [
+ ["xZ","Zm","\\mathbf{Z}"],["xa","a","\\mathbf{a}"],["xm","m","\\mathbf{m}"],["xGz","Gz","\\mathbf{G}_z"],["xga","ga","\\mathbf{g}_a"],["xg","g","\\mathbf{g}"],
+ ["xAh","Ah","A"],["xT","T","\\mathbf{T}"],["xE","E","\\mathbf{E}"],["xEpos","Epos","\\mathbf{E}_{\\text{pos}}"],
+ ["xQ","Q","\\mathbf{Q}"],["xKk","Kk","\\mathbf{K}"],["xWQ","WQ","\\mathbf{W}_Q"],["xWK","WK","\\mathbf{W}_K"],
+ ["xP","P","\\mathbf{P}_\\pi"],["xF","F","F_{\\theta_{\\text{PFM}}}"],
+ ["xtp","tp","\\theta_{\\text{PFM}}"],["xta","ta","\\theta_{\\text{agg}}"],
+ ["xLagg","Lagg","\\mathcal{L}_{\\text{agg}}"],["xLpfm","Lpfm","\\mathcal{L}_{\\text{PFM}}"],["xLfeat","Lfeat","\\mathcal{L}_{\\text{feature}}"],
+ ["xLatt","Latt","\\mathcal{L}_{\\text{attention}}"],["xLreg","Lreg","\\mathcal{L}_{\\text{reg}}"]
+];
+const macros = {};
+MAC.forEach(([m,k,t]) => macros["\\"+m] = "\\htmlClass{tip tip-"+k+"}{"+t+"}");
+
+/* bare letters inside equations */
+const LET = {
+ a:["a_i — tile weight","Weight of tile i in the bag average (ã_i: raw, from Eq. 1). In §11 a is the intercept of the loss fit log 𝓛 = a + bk.","\\text{scalar}"],
+ b:["b — bias","Aggregator bias: logit = WZ + b (a C-vector for multi-label). In §11, b is the slope of the log-loss fit.","\\text{scalar}"],
+ c:["c — the one number sent back","c = w_y(ŷ − y) = ∂𝓛_agg/∂s. Negative for a positive slide that is under-predicted. (c_cls: the CLS token row.)","\\text{scalar}"],
+ C:["C — channels / labels","3 colour channels of a tile; in §3.5 the number of labels (4: EGFR, KRAS, MET, ALK)."],
+ d:["d — coordinate / head width","d indexes feature coordinates 1…D; d_h = D/H is the width of one attention head.","","d_h = 64"],
+ D:["D — feature dimension","Width of the ViT tokens and of each tile feature z_i.","\\text{scalar}","1024 (UNI), 1536 (GigaPath, H-Optimus-0)"],
+ e:["e — Euler’s number","≈ 2.718. Bounds the ratio of any two tile weights after min-max + softmax."],
+ f:["f_θ — the PFM","The ViT foundation model: tile → CLS feature (and attention maps)."],
+ g:["g — gradient","g_{z_i}: gradient of 𝓛_agg w.r.t. tile feature i (= a_i·g). g_{a_i}: w.r.t. its weight (= ⟨z_i, g⟩).","g_{z_i}:D\\times1,\\ \\ g_{a_i}:\\text{scalar}"],
+ h:["h — head index","Which attention head of the last layer.","1\\le h\\le H"],
+ H:["H — heads / height","Number of attention heads averaged in Eq. 1. In H×W×C: tile height.","\\text{scalar}","16 (UNI), 24 (GigaPath, H-Optimus-0); tile 224 px"],
+ i:["i — tile index","Which tile of the bag.","1\\le i\\le K"],
+ j:["j — token / label index","Patch token j of a tile (1…N), or label j in §3.5."],
+ k:["k — index / epoch","Another tile index in sums; the epoch in the loss fit."],
+ K:["K — tiles in the bag","Tiles processed for one slide in one step. Memory is linear in K, so it is set to the most that fits.","\\text{integer}","300 / 100 / 75 per WSI in training (UNI / GigaPath / H-Optimus-0); all tiles at inference"],
+ l:["l — layer index","Which transformer block.","1\\le l\\le L"],
+ L:["L — transformer layers","Depth of the ViT (appendix).","\\text{integer}","24 (UNI), 40 (GigaPath, H-Optimus-0)"],
+ m:["m_i — min-max scaled attention","Tile i’s raw attention rescaled to [0, 1] across the bag."],
+ n:["n — counts","n: training slides; n_j⁺: slides positive for label j."],
+ N:["N — patch tokens per tile","(224/P)² image tokens; CLS and registers come on top.","\\text{integer}","196 (P = 16) or 256 (P = 14)"],
+ p:["p_j — image patch","Flattened P×P×C pixel patch j of a tile.","1\\times P^2C","P²C = 768 or 588"],
+ P:["P — ViT patch size","Each tile is cut into P×P-pixel patches.","\\text{integer}","16 (UNI, GigaPath), 14 (H-Optimus-0)"],
+ s:["s — logit","s = WZ + b, before the sigmoid. s_i = W z_i: the logit tile i alone would give. In A.3, s = tokens per tile.","\\text{scalar}"],
+ S:["S — memory per tile","S_act: activations kept for backprop; S_grad: their gradients."],
+ t:["t — iteration","Optimisation step (one slide per step)."],
+ u:["u — toy parameter","Attention vector of the toy PFM used in the numerical check."],
+ w:["w_y — class weight","Weight on the loss of class y, against class imbalance.","\\text{scalar}"],
+ W:["W — classifier weights / width","Row vector of the linear head: logit = WZ + b. In H×W×C: tile width.","1\\times D\\ \\ (C\\times D\\ \\text{multi-label})"],
+ x:["x_i — tile image","One RGB tile of the slide.","H\\times W\\times C=224\\times224\\times3"],
+ X:["X — the bag of tiles","All K tiles of one WSI (a tensor in Alg. 1).","H\\times W\\times C\\times K"],
+ y:["y — slide label","1 = mutation present, 0 = absent (a C-vector for multi-label).","\\{0,1\\}"],
+ z:["z_i — tile feature","CLS embedding of tile i from the PFM’s last layer: row i of Z.","D\\times1"],
+ Z:["Z — bag representation","Attention-weighted average of tile features: Zᵀa = Σ a_i z_i. Italic Z in the paper (bold Z is the matrix).","D\\times1"]
+};
+
+const CS = {
+ in:["∈","‘is an element of’ / ‘has shape’. ℝ^{a×b}: real matrices with a rows and b columns."],
+ sum:["Σ  (sum)","Add the terms for every value of the index.",null,null,1],
+ exp:["exp","e to the power."],
+ log:["log","Natural logarithm."],
+ cos:["cos","Cosine similarity ⟨u,v⟩/(‖u‖‖v‖) in A.5."],
+ min:["min","Smallest value over the K tiles of the bag.",null,null,1],
+ max:["max","Largest value over the K tiles of the bag.",null,null,1],
+ sigma:["σ  (sigmoid)","σ(s) = 1/(1+e^{−s}) ∈ (0,1): the predicted probability of mutation."],
+ lambda:["λ — attention-loss weight","Scales 𝓛_attention in TAL. λ = 1 gives exactly the end-to-end gradient. (In A.4 the same letter is a regularization strength.)","\\text{scalar}","1.0 (ablation 0.25–1.0)"],
+ eta:["η — learning rate","Step size of a gradient update.","\\text{scalar}","1e-6 (PFM), 1e-5 (aggregator)"],
+ alpha:["α_j — label weight","Inverse prevalence of label j: n / n_j⁺.","\\text{scalar}","≈ 3.8, 3.7, 25, 33 for EGFR, KRAS, MET, ALK"],
+ beta:["β — regularizer weight","Strength of the cosine regularizer (A.5). Not reported."],
+ theta:["θ — parameters","Learnable weights of the PFM (and Θ of the toy model)."],
+ Theta:["Θ — toy weights","Weight matrix of the toy PFM in the numerical check."],
+ pi:["π — permutation","A reordering of the tile indices 1…K."],
+ partial:["∂  (partial derivative)","How much the top quantity changes per unit change of the bottom one."],
+ nabla:["∇  (gradient)","Vector of partial derivatives with respect to the subscripted parameters.",null,null,1],
+ top:["ᵀ  (transpose)","Swap rows and columns."],
+ odot:["⊙  (element-wise product)","Multiply two same-shaped vectors entry by entry."],
+ otimes:["⊗  (Kronecker product)","aᵀ ⊗ I_D = [a_1 I, …, a_K I]: the Jacobian of Zᵀa w.r.t. the stacked tile features."],
+ langle:["⟨·,·⟩  (inner product)","Sum of products of matching entries. ⟨·,·⟩_F: the same for matrices (Frobenius)."],
+ approx:["≈","approximately equal"],
+ times:["×","In a shape a×b: a rows and b columns."],
+ cdot:["·","multiplication"],
+ le:["≤","at most"],
+ ne:["≠","not equal"],
+ leftarrow:["←  (assign)","Replace the left side with the right side."],
+ Longrightarrow:["⟹","therefore"],
+ checkmark:["✓","checks out"],
+ Delta:["Δ — change","Δθ: one update step of the parameters; ΔZ: a small change of the features."],
+ varepsilon:["ε","A tiny constant to avoid dividing by zero."]
+};
+const CSLIT = [
+ ["\\mathbb{R}",["ℝ","Real numbers. ℝ^{a×b} = real matrices with a rows and b columns."]],
+ ["\\mathbf{I}",["I — identity matrix","Ones on the diagonal, zeros elsewhere."]],
+ ["\\mathcal{O}",["𝒪 — big-O","Growth rate, ignoring constant factors."]],
+ ["\\mathbb{E}",["𝔼 — expectation","Average over the data distribution."]],
+ ["\\mathcal{L}",["𝓛 — loss","The number training makes small."]],
+ ["\\hat{\\mathbf y}",["ŷ — predictions","One predicted probability per label.","C\\times1"]],
+ ["\\hat y",["ŷ — prediction","Predicted probability that the slide carries the mutation.","\\in(0,1)"]],
+ ["\\hat{y}",["ŷ — prediction","Predicted probability that the slide carries the mutation.","\\in(0,1)"]],
+ ["\\tilde a",["ã_i — raw attention (Eq. 1)","Per-tile CLS→patch attention averaged over heads and patches, before min-max + softmax.","\\text{scalar}"]],
+ ["\\tilde{\\mathbf a}",["ã — raw attention vector","Eq. 1 for every tile of the bag.","K\\times1"]],
+ ["\\overline{A}",["Ā_cls,cls — CLS self-attention","Head-averaged attention the CLS token pays to itself."]]
+];
+const FN = {
+ softmax:["softmax","Exponentiate and divide by the sum: positive numbers summing to 1.","K\\to K"],
+ minmax:["minmax","Rescale to [0,1]: (v − min v)/(max v − min v), across the tiles of the bag.","K\\to K"],
+ detach:["detach","Same value, but gradients do not flow back through it (a graph cut)."],
+ MHSA:["MHSA","Multi-head self-attention: every token attends to every token of the same tile.","(N+1)\\times D\\to(N+1)\\times D"],
+ MLP:["MLP","Two-layer feed-forward network applied to every token.","(N+1)\\times D\\to(N+1)\\times D"],
+ LN:["LN (LayerNorm)","Normalize each token row to zero mean / unit variance, then learned scale and shift."],
+ tr:["tr  (trace)","Sum of the diagonal. tr(Z Gᵀ) = Σ_i ⟨z_i, g_i⟩."],
+ vec:["vec","Stack the rows of a matrix into one long vector.","K\\times D\\to KD"]
+};
+
+/* ---------------- prose glossary (auto-underlined everywhere) ---------------- */
+const GL = {
+ wsi:["WSI — whole-slide image","A digital scan of an entire H&E slide, ~100,000 × 125,000 pixels at 40×. Cut into tiles before modelling."],
+ tile:["Tile","A 224×224×3 crop of tissue from the slide; one MIL instance.","224\\times224\\times3"],
+ bag:["Bag","The set of tiles of one slide, sharing one label (MIL)."],
+ mil:["MIL — multiple instance learning","One label per slide, none per tile: the model must aggregate tiles into one prediction."],
+ abmil:["ABMIL","Attention-based MIL: a small network scores each tile, softmax over scores, weighted average, classify."],
+ dsmil:["DSMIL","Dual-stream MIL: max-pooling stream + attention stream."],
+ clam:["CLAM","Clustering-constrained attention MIL (multi-class attention pooling)."],
+ varmil:["VarMIL","Attention MIL that also pools the variance of tile features."],
+ pfm:["PFM — pathology foundation model","A large ViT pretrained by self-supervision (mostly DINOv2) on millions of pathology tiles."],
+ vit:["ViT — vision transformer","Cuts an image into patches, embeds them as tokens, runs self-attention layers."],
+ cls:["CLS token","An extra learnable token whose final embedding summarizes the whole tile; it attends to all patch tokens."],
+ token:["Token","One row of the ViT’s input: a patch embedding, the CLS token, or a register."],
+ register:["Register tokens","Extra learnable tokens (4 in H-Optimus-0) that soak up global attention; they take part of the CLS attention."],
+ head:["Attention head","One of H parallel attention computations in a ViT layer."],
+ uni:["UNI","ViT-L/16 PFM (Chen et al., 2024), ~0.3 B parameters, D = 1024.","","300 tiles per WSI per step"],
+ gigapath:["Prov-GigaPath","ViT-giant tile encoder (Xu et al., 2024), ~1.1 B parameters, D = 1536.","","100 tiles per WSI per step"],
+ hopt:["H-Optimus-0","ViT-g/14 PFM by Bioptimus, ~1.1 B parameters, D = 1536, 4 registers.","","75 tiles per WSI per step; best model in the paper"],
+ tal:["TAL — task adaptation loss","𝓛_PFM = 𝓛_feature + λ 𝓛_attention, built from detached aggregator gradients."],
+ tapfm:["TAPFM","Task Adaptation of Pathology Foundation Models: CLS-attention MIL pooling + detached dual-loss fine-tuning."],
+ detach:["Detach","Keep a tensor’s value but cut its gradient connection to what produced it."],
+ graph:["Computation graph","The record of operations autograd uses to backpropagate."],
+ backprop:["Backpropagation","Computing gradients by the chain rule, from the loss back to the parameters."],
+ finetune:["Fine-tuning","Continuing to train a pretrained model’s weights on the target task."],
+ forget:["Catastrophic forgetting","Losing pretrained knowledge when fine-tuning moves weights too far."],
+ fisher:["Fisher information","Curvature of the log-likelihood; large in directions the pretrained model is sensitive to."],
+ natgrad:["Natural gradient","Gradient preconditioned by F⁻¹: smaller steps along high-Fisher directions."],
+ perm:["Permutation invariance","Output does not change if the tiles are reordered."],
+ minmax:["Min-max scaling","Rescale values linearly so the smallest becomes 0 and the largest 1."],
+ softmax:["Softmax","exp then normalize: positive weights summing to 1."],
+ sigmoid:["Sigmoid","σ(s) = 1/(1+e^{−s}), squashes a logit into a probability."],
+ logreg:["Logistic regression","Linear score + sigmoid + cross-entropy. Convex in its weights."],
+ bce:["Cross-entropy","−[y log ŷ + (1−y) log(1−ŷ)], here weighted by class."],
+ auc:["AUC","Area under the ROC curve: probability a random positive slide scores above a random negative one."],
+ fgfr3:["FGFR3","Gene whose alterations are targetable in bladder cancer.","","prevalence 16% (inst.), 14% (TCGA)"],
+ egfr:["EGFR","Targetable driver gene in lung adenocarcinoma.","","prevalence 26% (inst.), 14% (TCGA)"],
+ kras:["KRAS","Driver gene in LUAD.","","prevalence 27% (inst.), 35% (TCGA)"],
+ met:["MET","Rare targetable alteration in LUAD.","","prevalence 4% (inst.), 2% (TCGA)"],
+ alk:["ALK","Rare targetable fusion in LUAD.","","prevalence 3% (inst.), 1% (TCGA)"],
+ blca:["BLCA","Bladder urothelial carcinoma."],
+ luad:["LUAD","Lung adenocarcinoma."],
+ tcga:["TCGA","The Cancer Genome Atlas: public slides, used here only for external testing.","","BLCA 260, LUAD 438 patients"],
+ adamw:["AdamW","Adam with decoupled weight decay. Keeps 2 moment estimates per parameter.","","wd 1e-4"],
+ surrogate:["Surrogate loss","A loss whose gradient (not value) is what matters: ⟨x, const⟩ has gradient const·∂x/∂θ."],
+ rank1:["Rank 1","A matrix that is an outer product u vᵀ: all rows are multiples of one vector."],
+ convex:["Convex","Bowl-shaped: any local minimum is global."],
+ grad:["Gradient","Vector of partial derivatives; descent moves against it."]
+};
+const TERMS = [
+ ["whole[- ]slide images?","wsi"],["WSIs?","wsi"],["tiles?","tile"],["bags?","bag"],
+ ["ABMIL","abmil"],["DSMIL","dsmil"],["CLAM","clam"],["VarMIL","varmil"],["MIL","mil"],["multiple[- ]instance learning","mil"],
+ ["PFMs?","pfm"],["foundation models?","pfm"],["ViTs?","vit"],["CLS(?: token)?","cls"],["tokens?","token"],["registers?","register"],["heads?","head"],
+ ["UNI","uni"],["GigaPath","gigapath"],["H-Optimus-0","hopt"],["TAPFM","tapfm"],["TAL","tal"],["task adaptation loss","tal"],
+ ["detach(?:ed|ing)?","detach"],["computation(?:al)? graphs?","graph"],["backprop(?:agation)?","backprop"],["fine-tun(?:e|ed|ing)","finetune"],
+ ["catastrophic forgetting","forget"],["Fisher(?: matrix)?","fisher"],["natural[- ]gradient","natgrad"],["permutation[- ]invarian(?:ce|t)","perm"],
+ ["min-max","minmax"],["softmax","softmax"],["sigmoid","sigmoid"],["logistic regression","logreg"],["cross-entropy","bce"],["BCE","bce"],
+ ["AUCs?","auc"],["FGFR3","fgfr3"],["EGFR","egfr"],["KRAS","kras"],["MET","met"],["ALK","alk"],["BLCA","blca"],["LUAD","luad"],["TCGA","tcga"],
+ ["AdamW","adamw"],["surrogate(?:-loss)?","surrogate"],["rank 1","rank1"],["convex","convex"]
+];
+
+/* register everything in TIPS under unique keys */
+Object.entries(LET).forEach(([c,t]) => { if(t) TIPS["L_"+c] = t; });
+Object.entries(CS).forEach(([n,t]) => TIPS["C_"+n] = t);
+CSLIT.forEach(([lit,t],i) => TIPS["CL_"+i] = t);
+Object.entries(FN).forEach(([n,t]) => { if(t) TIPS["F_"+n] = t; });
+Object.entries(GL).forEach(([k,t]) => TIPS["G_"+k] = t);
+
+
+/* ---------------- TeX auto-tagger: wraps every symbol in a tip ---------------- */
+const wrap = (key, inner) => "\\htmlClass{tip tip-"+key+"}{"+inner+"}";
+const macroNames = new Set(Object.keys(macros).map(m => m.slice(1)));
+const RAWARG = new Set(["text","mathrm","begin","end","hat","bar","tilde","operatorname"]);
+function grabScripts(s,i){            // collect following _x / ^x / _{..} raw operands
+  let res=[],j=i;
+  while(j<s.length && (s[j]==="_"||s[j]==="^")){
+    let op=s[j]; j++; while(s[j]===" ") j++;
+    if(s[j]==="{"){ let dep=0,st=j; for(;j<s.length;j++){ if(s[j]==="{")dep++; else if(s[j]==="}"){dep--; if(!dep){j++;break;}} } res.push([op,s.slice(st+1,j-1)]); }
+    else if(s[j]==="\\"){ const m=/^\\([a-zA-Z]+|.)/.exec(s.slice(j)); res.push([op,m[0]]); j+=m[0].length; }
+    else { res.push([op,s[j]]); j++; }
+  }
+  return [res,j];
+}
+const scripts = (arr) => arr.map(([op,b]) => op+"{"+tagTex(b)+"}").join("");
+function tagTex(s){
+  let out="",i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==="\\"){
+      // literal multi-token matches
+      let hit=false;
+      for(let li=0;li<CSLIT.length;li++){
+        const [lit,t,lim]=CSLIT[li];
+        if(s.startsWith(lit,i) && !(/[a-zA-Z]/.test(lit.slice(-1)) && /[a-zA-Z]/.test(s[i+lit.length]||""))){
+          i+=lit.length;
+          if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("CL_"+li, lit+scripts(sc)); }
+          else out+=wrap("CL_"+li, lit);
+          hit=true; break;
+        }
+      }
+      if(hit) continue;
+      const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
+      if(!m){ out+=s.slice(i,i+2); i+=2; continue; }       // \, \; \\ \{ ...
+      const name=m[1]; i+=m[0].length;
+      if(macroNames.has(name)){ out+="\\"+name; continue; }
+      if(name==="mathrm"||name==="operatorname"){
+        if(s[i]==="{"){ const e=s.indexOf("}",i); const word=s.slice(i+1,e); i=e+1;
+          const key=word.replace(/\\/g,"");
+          if(FN[word]) out+=wrap("F_"+key,"\\mathrm{"+word+"}"); else out+="\\mathrm{"+word+"}";
+          continue; }
+      }
+      if(["big","Big","bigg","Bigg","left","right"].includes(name)){
+        out+="\\"+name;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(["frac","tfrac","dfrac"].includes(name)){
+        const ops=[];
+        for(let q=0;q<2;q++){
+          while(s[i]===" ") i++;
+          if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } ops.push(s.slice(st+1,i-1)); }
+          else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); ops.push(mm[0]); i+=mm[0].length; }
+          else { ops.push(s[i]); i++; }
+        }
+        out+="\\"+name+"{"+tagTex(ops[0])+"}{"+tagTex(ops[1])+"}";
+        continue;
+      }
+      if(RAWARG.has(name)){
+        out+="\\"+name;
+        while(s[i]===" "){out+=" ";i++;}
+        if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } out+=s.slice(st,i); }
+        else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(CS[name]){
+        const lim=CS[name][4];
+        if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("C_"+name,"\\"+name+scripts(sc)); }
+        else out+=wrap("C_"+name,"\\"+name);
+        continue;
+      }
+      out+="\\"+name;
+      if(/^[a-zA-Z]/.test(s[i]||"")) {}  // keep spacing semantics
+      continue;
+    }
+    if(ch==="_"||ch==="^"){
+      out+=ch; i++; while(s[i]===" "){i++;}
+      if(s[i]==="{"){ continue; }                      // braced: inner scanned normally
+      if(i<s.length){
+        let tok;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); tok=mm[0]; }
+        else tok=s[i];
+        i+=tok.length; out+="{"+tagTex(tok)+"}";
+      }
+      continue;
+    }
+    if(/[A-Za-z]/.test(ch)){
+      if(TIPS["L_"+ch]) out+=wrap("L_"+ch,ch); else out+=ch;
+      i++; continue;
+    }
+    out+=ch; i++;
+  }
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+function tagMathInDOM(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest("script,style,nav")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.includes("$")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    n.nodeValue=n.nodeValue.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g,(all,disp,inl)=>
+      disp!==undefined?"$$"+tagTex(disp)+"$$":"$"+tagTex(inl)+"$");
+  });
+}
+function tagGlossary(root){
+  const parts=TERMS.map(([re,k],i)=>"(?<g"+i+">"+re+")");
+  const big=new RegExp("(?<![A-Za-z0-9])(?:"+TERMS.map(([re],i)=>"(?<g"+i+">"+re+")").join("|")+")(?![A-Za-z0-9])","g");
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest(".katex,.tip,script,style,nav,h1,h2,h3,.tag,#tipbox,code,.lab,svg")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const txt=n.nodeValue; big.lastIndex=0; let m,last=0,frag=null;
+    while((m=big.exec(txt))){
+      let gi=-1; for(let i=0;i<TERMS.length;i++){ if(m.groups["g"+i]!==undefined){gi=i;break;} }
+      if(gi<0||!m[0].length) continue;
+      frag=frag||document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const sp=document.createElement("span"); sp.className="tip g tip-G_"+TERMS[gi][1]; sp.textContent=m[0]; frag.appendChild(sp);
+      last=m.index+m[0].length;
+    }
+    if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag,n); }
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const css=document.createElement("style");
+  css.textContent=`
+  .tip{cursor:help;border-bottom:1px dotted color-mix(in srgb,var(--accent) 55%,transparent)}
+  .tip.g{border-bottom:1px dotted var(--vq);}
+  .katex .tip{border-bottom:none}
+  .katex .tip:hover{background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset;border-radius:2px}
+  .tip.g:hover{background:var(--vq-soft);color:var(--vq);outline:none}
+  #tipbox .r{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+  #tipbox .r b{color:#e9a26f}
+  #tipbox{max-width:380px}
+  .legend{font:14px/1.5 system-ui,sans-serif;background:var(--vq-soft);border-left:3px solid var(--vq);padding:10px 14px;border-radius:4px;margin:16px 0}
+  `;
+  document.head.appendChild(css);
+  const lead=document.querySelector(".sub");
+  if(lead){ const d=document.createElement("div"); d.className="legend";
+    d.innerHTML="<b>How to use:</b> move the mouse over (or tap) <u>anything</u>. That includes every symbol inside the equations (<b>K, D, N, H, a, g, G_z, λ, σ, ∇, ⊗, ᵀ, ℝ …</b>) and every underlined term in the text (<span class='tip g tip-G_cls'>CLS token</span>, <span class='tip g tip-G_tal'>task adaptation loss</span>, <span class='tip g tip-G_hopt'>H-Optimus-0</span> …). A popup explains it, shows its <b>shape</b>, and gives the <b>value used in the paper’s experiments</b> where there is one."; lead.after(d); }
+  tagMathInDOM(document.body);
+  renderMathInElement(document.body, {
+    delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],
+    macros, trust:true, strict:false, throwOnError:false
+  });
+  tagGlossary(document.querySelector("main"));
+
+  const box=document.getElementById("tipbox"); let cur=null;
+  function show(el){
+    const key=[...el.classList].find(c=>c.startsWith("tip-"))?.slice(4);
+    const t=TIPS[key]; if(!t) return false;
+    box.innerHTML='<div class="n"></div><div class="d"></div>';
+    box.querySelector(".n").textContent=t[0];
+    box.querySelector(".d").textContent=t[1];
+    if(t[2]){ const s=document.createElement("div"); s.className="dim"; s.innerHTML="shape / size: <span></span>"; box.appendChild(s);
+      try{ katex.render(t[2],s.querySelector("span"),{throwOnError:false}); }catch(_){ s.querySelector("span").textContent=t[2]; } }
+    if(t[3]){ const r=document.createElement("div"); r.className="r"; r.innerHTML="<b>In the experiment:</b> "; r.appendChild(document.createTextNode(t[3])); box.appendChild(r); }
+    box.classList.add("on");
+    const r=el.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    const x=Math.min(Math.max(8,r.left+r.width/2-bw/2),innerWidth-bw-8);
+    let y=r.top-bh-10; if(y<8) y=r.bottom+10;
+    box.style.left=x+"px"; box.style.top=y+"px"; cur=el; return true;
+  }
+  document.addEventListener("mouseover",e=>{
+    const el=e.target.closest&&e.target.closest(".tip");
+    if(!el){ box.classList.remove("on"); cur=null; return; }
+    if(el!==cur) show(el);
+  });
+  document.addEventListener("click",e=>{ const el=e.target.closest&&e.target.closest(".tip"); if(el) show(el); else box.classList.remove("on"); });
+  document.addEventListener("scroll",()=>box.classList.remove("on"),{passive:true});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PathVQ Math Walkthrough</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#ffffff; --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd5;
+  --accent:#b4532a; --accent-soft:#f6e6dc; --vq:#1f6f6b; --vq-soft:#dff0ee;
+  --paper:#f1ede4; --code:#f3efe6; --tip-bg:#1d1b18; --tip-ink:#faf8f4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+    --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+    --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Charter","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:0 40px;padding:0 16px}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 0;font:14px/1.4 system-ui,sans-serif}
+nav b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav a{display:block;padding:5px 0 5px 10px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line)}
+nav a:hover{color:var(--accent);border-color:var(--accent)}
+nav a.vq{color:var(--vq);font-weight:600}
+main{padding:36px 0 120px;min-width:0}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:25px;margin:64px 0 6px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.005em}
+h3{font-size:18px;margin:30px 0 4px;font-family:system-ui,sans-serif}
+.sub{color:var(--muted);margin:0 0 18px}
+.tag{display:inline-block;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent);vertical-align:middle;margin-left:8px}
+.tag.vq{background:var(--vq-soft);color:var(--vq)}
+p{margin:10px 0}
+.hint{font:14px/1.5 system-ui,sans-serif;background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin:16px 0}
+.eq{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 16px;margin:14px 0;position:relative;overflow-x:auto}
+.eq .lab{font:600 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+.eq.paper{border-left:4px solid var(--accent)}
+.eq.mat{border-left:4px solid var(--vq);background:var(--panel)}
+.eq.mat .lab{color:var(--vq)}
+.shape{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin:-6px 0 14px 4px}
+.shape .katex{font-size:1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 18px 14px;margin:18px 0}
+.card h4{margin:14px 0 2px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.algo{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:14px 0;font:14.5px/1.9 "SF Mono",Menlo,monospace}
+.algo .kw{color:var(--accent);font-weight:700}
+.algo .ln{color:var(--muted);display:inline-block;width:24px}
+.algo .katex{font-size:1.02em}
+code{font:13.5px "SF Mono",Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:3px}
+.tip{cursor:help;border-radius:3px;transition:background .12s,color .12s}
+.tip:hover{background:var(--accent-soft);color:var(--accent);outline:1px dashed var(--accent);outline-offset:1px}
+#tipbox{position:fixed;z-index:50;max-width:340px;background:var(--tip-bg);color:var(--tip-ink);padding:10px 13px;border-radius:8px;font:13px/1.45 system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .1s,transform .1s;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+#tipbox.on{opacity:1;transform:none}
+#tipbox .n{font-weight:700;margin-bottom:3px}
+#tipbox .d{opacity:.88}
+#tipbox .dim{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+#tipbox .dim .katex{font-size:1.05em}
+.big{font:600 15px/1.5 system-ui,sans-serif}
+@media (max-width:860px){.wrap{display:block}nav{position:static;height:auto;padding:16px 0 0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#conv">0 · Reading the math</a>
+  <a href="#prelim">1 · Preliminaries</a>
+  <a href="#vq" class="vq">2 · VQ for patches</a>
+  <a href="#msvq" class="vq">3 · Multi-scale VQ + Alg. 1</a>
+  <a href="#ssl">4 · Slide-level SSL</a>
+  <a href="#ft">5 · Downstream fine-tune</a>
+  <a href="#pipe">6 · Whole pipeline</a>
+  <a href="#notes">7 · Paper quirks</a>
+</nav>
+<main>
+
+<h1>PathVQ — the math, as matrices</h1>
+<p class="sub">Li et al., <i>PathVQ: Reforming Computational Pathology Foundation Model for Whole Slide Image Analysis via Vector Quantization</i> (arXiv 2503.06482). <b>Hover any symbol</b> to see what it is and its shape.</p>
+
+<div class="hint"><b>The one idea.</b> A pathology tile gives 196 patch vectors of size 1024. Keeping all of them is ~200× more expensive than keeping only the single [CLS] vector, but [CLS] throws away spatial detail. PathVQ <b>compresses</b> the 196×1024 matrix by squeezing each row to 16 numbers and snapping it to one of 8192 learned “words” (a codebook). The result is cheap to store and still reconstructs the original.</div>
+
+<!-- ============================ 0 ============================ -->
+<h2 id="conv">0 · How to read this page</h2>
+<p><span class="tag">Paper</span> orange-bar boxes copy the paper’s own equation. <span class="tag vq">Matrix</span> teal-bar boxes rewrite the same thing as pure matrix algebra.</p>
+<p><b>Row convention.</b> The paper stacks tokens as rows: $ST=[h_1,\dots,h_n]$ becomes an $n\times D$ matrix whose $i$-th row is $h_i^\top$. So a linear layer is written $\mathbf{X}\mathbf{W}+\mathbf{1}\mathbf{b}^\top$. It is the same as your column form $\mathbf{z}=\mathbf{W}^\top\mathbf{x}+\mathbf{b}$ applied to every row: transposing gives $\mathbf{Z}^\top=\mathbf{W}^\top\mathbf{X}^\top+\mathbf{b}\mathbf{1}^\top$. ($\mathbf{1}$ is a column of ones that copies the bias onto every row.)</p>
+
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th>Value in paper</th></tr>
+<tr><td>$\xN$</td><td>tiles (224×224 crops) in one WSI</td><td>can exceed 10,000</td></tr>
+<tr><td>$\xn$</td><td>patches (16×16) per tile</td><td>196 (a 14×14 grid)</td></tr>
+<tr><td>$\xD$</td><td>ViT feature size</td><td>1024 (UNI)</td></tr>
+<tr><td>$\xd$</td><td>quantized embedding size</td><td>16 (→ 64× smaller)</td></tr>
+<tr><td>$\xC$</td><td>codebook size (number of “words”)</td><td>8192</td></tr>
+<tr><td>$\xK$</td><td>number of MSVQ scales</td><td>5: 1×1, 2×2, 4×4, 7×7, 14×14</td></tr>
+</table>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="prelim">1 · Preliminaries <span class="tag">§3.1</span></h2>
+<p>A frozen foundation-model ViT (UNI) turns one tile into $n$ patch tokens plus one summary token:</p>
+<div class="eq paper"><div class="lab">Paper</div>
+$$ x_{\text{tile}}=[p_1,\dots,p_n],\qquad x_o=[\,\xs\,;\,h_1,h_2,\dots,h_n\,],\qquad \xST=[h_1,h_2,\dots,h_n] $$</div>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \underbrace{\xHm}_{\xST\,\in\,\mathbb{R}^{n\times D}}=\begin{bmatrix}\xh_1^\top\\ \xh_2^\top\\ \vdots\\ \xh_n^\top\end{bmatrix},\qquad \xsv\in\mathbb{R}^{1\times D} $$</div>
+<p>$s$ is the [CLS] summary. Intuitively it is a weighted combination of the patch rows, i.e. a single <i>row vector times the matrix</i>: $\mathbf{s}\approx\mathbf{a}\,\xHm$ with weights $\mathbf{a}\in\mathbb{R}^{1\times n}$ (paper, intro: “an adaptive combination of all patch features”). A plain average is the special case $\mathbf{a}=\tfrac1n\mathbf{1}^\top$ — that is the [AVG] token of Virchow-2.</p>
+
+<h3>Slide level</h3>
+<div class="eq paper"><div class="lab">Paper</div>
+$$ X=[x_1,\dots,x_N],\qquad \xSm=[s_1,s_2,\dots,s_N]\in\mathbb{R}^{N\times D},\qquad \hat Y=g(\xSm;\theta) $$
+$$ \xHall=[ST_1,ST_2,\dots,ST_N]\in\mathbb{R}^{N\times n\times D} $$</div>
+<div class="shape">Standard practice: stack $N$ [CLS] vectors into $\mathbf{S}\ (N\times D)$ and feed $g$ (attention-MIL or Transformer). PathVQ wants the whole 3-D tensor $\mathcal{H}$, i.e. $N\cdot n\cdot D$ numbers. With $N{=}10^4$: $10^4\cdot196\cdot1024\approx2\times10^9$ floats — too big. Hence compression.</div>
+<p><b>What $g$ is (ABMIL, standard — the paper only names it).</b> Attention weights over tiles, then a weighted sum, then a classifier:</p>
+<div class="eq mat"><div class="lab">Matrix · standard ABMIL</div>
+$$ \mathbf{a}=\mathrm{softmax}\!\big(\xww^\top\tanh(\xVa\,\xSm^\top)\big)\in\mathbb{R}^{1\times N},\quad \mathbf{u}=\mathbf{a}\,\xSm\in\mathbb{R}^{1\times D},\quad \hat Y=\mathbf{u}\,\xWc+\mathbf{b}_c $$</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="vq">2 · Vector quantization for patches <span class="tag vq">core</span> <span class="tag">§3.2.1</span></h2>
+<p>Pipeline for one tile: <b>Encoder</b> (1024→16) → <b>Quantizer</b> (snap each row to a codebook row) → <b>Decoder</b> (16→1024, tries to rebuild the original). If the rebuild is good, the 16-dim/index form kept the information.</p>
+
+<h3>Step 1 · Encoder (Eq. 1)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 1</div>
+$$ [e_1,e_2,\dots,e_n]=\mathrm{Enc}([h_1,h_2,\dots,h_n]) $$</div>
+<p>The appendix says the encoder is an MLP of two linear layers with $\tanh$ between them. The hidden width $m$ isn’t stated.</p>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xEm=\tanh\!\big(\xHm\,\xWa+\mathbf{1}_n\xba^{\top}\big)\,\xWb+\mathbf{1}_n\xbb^{\top} $$</div>
+<div class="shape">Shapes: $(n{\times}D)(D{\times}m)\to(n{\times}m)$, then $(n{\times}m)(m{\times}d)\to\mathbf{E}\in\mathbb{R}^{n\times d}$. One row per patch: 1024 → 16.</div>
+
+<h3>Step 2 · Quantizer (Eq. 2) — the heart of VQ</h3>
+<p>Codebook: $V=[v_1,\dots,v_C]\in\mathbb{R}^{C\times d}$, each row a learnable “word”. Each patch picks its nearest word, after both are length-normalized ($\ell_2$).</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 2</div>
+$$ z_i=\arg\min_{j}\ \big\|\,\ell_2(e_i)-\ell_2(v_j)\,\big\|_2,\qquad j\in\{1,\dots,C\} $$</div>
+<p>To do all $n\times C$ comparisons at once, normalize every row (divide row $i$ by its length): $\bar{\mathbf{E}}=\mathrm{diag}(\|e_1\|,\dots,\|e_n\|)^{-1}\mathbf{E}$, and likewise $\bar{\mathbf{V}}$. Then:</p>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xDel=2\,\mathbf{1}_n\mathbf{1}_C^{\top}-2\,\underbrace{\xEb\,\xVb^{\top}}_{\xG\ \in\ \mathbb{R}^{n\times C}},\qquad \xzv_i=\arg\min_j\Delta_{ij}=\arg\max_j G_{ij} $$</div>
+<div class="shape">Why: for unit vectors $\|a-b\|^2=2-2\,a\!\cdot\!b$. So “nearest word” = “largest cosine similarity”, i.e. the biggest entry in row $i$ of the matrix product $\bar{\mathbf{E}}\bar{\mathbf{V}}^\top$. Shapes: $(n{\times}d)(d{\times}C)=n{\times}C$.</div>
+<p>Look up the chosen word with a one-hot selector matrix $\boldsymbol{\Pi}$ ($\Pi_{ij}=1$ iff $j=z_i$). Selecting rows is a matrix product:</p>
+<div class="eq mat"><div class="lab">Matrix · codebook lookup</div>
+$$ \xQ=\xPi\,\xV=\begin{bmatrix}v_{z_1}^\top\\ \vdots\\ v_{z_n}^\top\end{bmatrix}\in\mathbb{R}^{n\times d} \qquad(\text{paper writes these rows as }E_{z_1},\dots,E_{z_n}) $$</div>
+
+<h4 style="margin:18px 0 6px;font:600 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)">Tiny worked example: n=3 patches, d=2, C=4 words</h4>
+<div class="card">
+<p>Codebook and encoder output:</p>
+$$ \xV=\begin{bmatrix}1.00&0.00\\0.00&1.00\\-1.00&0.00\\0.70&0.70\end{bmatrix},\quad \xEm=\begin{bmatrix}0.90&0.30\\-0.20&0.80\\0.60&0.50\end{bmatrix} $$
+<p>Normalize rows, then one product gives all cosine similarities:</p>
+$$ \xEb\,\xVb^{\top}=\begin{bmatrix}0.95&0.32\\-0.24&0.97\\0.77&0.64\end{bmatrix}\begin{bmatrix}1&0&-1&0.71\\0&1&0&0.71\end{bmatrix}=\begin{bmatrix}\mathbf{0.95}&0.32&-0.95&0.89\\-0.24&\mathbf{0.97}&0.24&0.51\\0.77&0.64&-0.77&\mathbf{1.00}\end{bmatrix} $$
+<p>Row-wise argmax (bold) gives the indices; select those codebook rows:</p>
+$$ \xzv=[1,2,4],\qquad \xPi=\begin{bmatrix}1&0&0&0\\0&1&0&0\\0&0&0&1\end{bmatrix},\qquad \xQ=\xPi\xV=\begin{bmatrix}1.00&0.00\\0.00&1.00\\0.70&0.70\end{bmatrix} $$
+<p>So the tile is now stored as just three integers $[1,2,4]$ plus the shared codebook.</p>
+</div>
+
+<h3>Step 3 · Decoder</h3>
+<p>The quantized rows go into a multi-layer Transformer decoder. Appendix: linear 16→768, three Transformer blocks, linear 768→1024.</p>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xOm=\mathrm{Block}_3\!\big(\mathrm{Block}_2(\mathrm{Block}_1(\xQ\,\xWu+\mathbf{1}_n\xbu^\top))\big)\,\xWo+\mathbf{1}_n\xbo^\top $$</div>
+<div class="shape">Shapes: $\mathbf{Q}\,(n{\times}16)\to(n{\times}768)\to(n{\times}768)\to\mathbf{O}\,(n{\times}1024)$. A Transformer block (standard, not spelled out in the paper) mixes rows with $\mathrm{softmax}(\mathbf{XW}_Q(\mathbf{XW}_K)^\top/\sqrt{d_h})\,\mathbf{XW}_V$ plus an MLP, so every output patch can look at all the others.</div>
+
+<h3>Step 4 · Non-differentiable argmin → straight-through</h3>
+<p>$\arg\min$ has zero gradient, so the encoder would never learn. The trick (paper cites [63]): <b>forward</b> use the quantized $\mathbf{Q}$, <b>backward</b> pretend nothing happened and copy the gradient from decoder input to encoder output.</p>
+<div class="eq mat"><div class="lab">Matrix · straight-through</div>
+$$ \xQs=\xEm+\mathrm{sg}\big(\xQ-\xEm\big)\ \Rightarrow\ \text{forward value}=\mathbf{Q},\qquad \frac{\partial \mathcal{L}}{\partial \mathbf{E}}=\frac{\partial \mathcal{L}}{\partial \mathbf{Q}_{\mathrm{st}}} $$</div>
+<div class="shape">$\mathrm{sg}$ = stop-gradient (treated as a constant). The decoder is fed $\mathbf{Q}_{\mathrm{st}}$, which is numerically $\mathbf{Q}$.</div>
+
+<h3>Step 5 · Training objective (Eq. 3)</h3>
+<div class="eq paper"><div class="lab">Paper · Eq. 3</div>
+$$ \max\ \sum_{x\in\mathcal{D}}\sum_{i=1}^{n}\ \cos(o_i,h_i)\;-\;\big\|\ell_2(e_i)-\ell_2(v_i)\big\|_2^2 $$</div>
+<p>Two terms: (1) <b>reconstruction</b> — the decoder row $o_i$ should point the same way as the original $h_i$; (2) <b>commitment</b> — the encoder output should sit close to its chosen word (here $v_i$ means $v_{z_i}$). The paper omits the stop-gradient details, so do I.</p>
+<div class="eq mat"><div class="lab">Matrix · per tile</div>
+$$ J=\underbrace{\mathrm{tr}\!\big(\xOb\,\xHb^{\top}\big)}_{\sum_i\cos(o_i,h_i)}\;-\;\underbrace{\big\|\,\xEb-\xPi\,\xVb\,\big\|_F^2}_{\sum_i\|\ell_2(e_i)-\ell_2(v_{z_i})\|^2} $$</div>
+<div class="shape">Row-normalized $\bar{\mathbf{O}},\bar{\mathbf{H}}\in\mathbb{R}^{n\times D}$: the diagonal of $\bar{\mathbf{O}}\bar{\mathbf{H}}^\top$ ($n{\times}n$) holds the cosines, and $\mathrm{tr}$ sums them. $\|\cdot\|_F$ is the Frobenius norm (sum of squares of all entries). Maximize $J$ over encoder, codebook and decoder; the frozen UNI is never updated.</div>
+
+<div class="hint"><b>Compression arithmetic.</b> Before: $\mathbf{H}$ has $n\cdot D=196\cdot1024=200{,}704$ numbers per tile. After: $\mathbf{Q}$ has $n\cdot d=196\cdot16=3{,}136$ numbers ($1024/16=\mathbf{64\times}$), or just $196$ integers in $\{1..8192\}$ if you keep only $\mathbf{z}$.</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="msvq">3 · Multi-scale VQ (MSVQ) <span class="tag vq">core</span> <span class="tag">§3.2.2</span></h2>
+<p>The idea: use one codebook at several zoom levels. First describe the whole tile with <b>one</b> word. Then use <b>4</b> words, one per quarter, to describe what that first word got wrong. Then use 16 words for what is still wrong, and so on down to one word per patch. Each level codes only the <b>residual</b>, meaning what the coarser levels have not explained yet.</p>
+
+<h3>3.1 · What $(\xHk,\xWk)$ means</h3>
+<p>After the encoder, think of a tile as a <b>14×14 grid</b> instead of a list of 196 rows. Each patch sits at its image position, and each grid cell holds the patch’s $d{=}16$ encoded vector. So the encoder output $f$ has shape $14\times14\times16$.</p>
+<p>$\xHk$ and $\xWk$ are the <b>height and width of the grid at scale $k$</b>: the number of cell rows and cell columns the 14×14 grid is shrunk to. Each cell of the smaller grid is the average of the patches it covers, and each cell gets exactly one codebook index. So $\mathbf{r}_k$ holds $\xHk\cdot\xWk$ integers.</p>
+<div class="eq paper"><div class="lab">Paper</div>
+$$ R=(r_1,r_2,\dots,r_K),\qquad (\xHk,\xWk)_{k=1}^{K}=\{1{\times}1,\,2{\times}2,\,4{\times}4,\,7{\times}7,\,14{\times}14\},\qquad K=5 $$</div>
+<div id="scalefig" class="card" style="padding:12px 14px"></div>
+<script>
+(function(){
+  const sc=[[1,"1 code","cell = 14×14 patches"],[2,"4 codes","cell = 7×7 patches"],[4,"16 codes","cell = 3.5×3.5 patches"],[7,"49 codes","cell = 2×2 patches"],[14,"196 codes","cell = 1 patch"]];
+  const S=100,G=30,X0=10,Y0=8; let s="";
+  sc.forEach(([g,c1,c2],i)=>{
+    const x=X0+i*(S+G);
+    s+=`<rect class="cell" x="${x}" y="${Y0}" width="${S}" height="${S}"/>`;
+    for(let t=1;t<14;t++){const p=(t*S/14).toFixed(2);
+      s+=`<line class="fine" x1="${x+ +p}" y1="${Y0}" x2="${x+ +p}" y2="${Y0+S}"/><line class="fine" x1="${x}" y1="${Y0+ +p}" x2="${x+S}" y2="${Y0+ +p}"/>`;}
+    for(let t=1;t<g;t++){const p=(t*S/g).toFixed(2);
+      s+=`<line class="bold" x1="${x+ +p}" y1="${Y0}" x2="${x+ +p}" y2="${Y0+S}"/><line class="bold" x1="${x}" y1="${Y0+ +p}" x2="${x+S}" y2="${Y0+ +p}"/>`;}
+    s+=`<rect class="frame" x="${x}" y="${Y0}" width="${S}" height="${S}"/>`;
+    s+=`<text class="t1" x="${x+S/2}" y="${Y0+S+19}">k=${i+1} · ${g}×${g}</text>`;
+    s+=`<text class="t2" x="${x+S/2}" y="${Y0+S+34}">${c1}</text><text class="t2" x="${x+S/2}" y="${Y0+S+48}">${c2}</text>`;
+  });
+  document.getElementById("scalefig").innerHTML=
+   `<svg viewBox="0 0 650 162" width="100%" role="img" aria-label="The 14 by 14 patch grid divided into 1, 4, 16, 49 and 196 cells">
+    <style>.cell{fill:var(--vq-soft)}.fine{stroke:var(--line);stroke-width:.6}.bold{stroke:var(--vq);stroke-width:1.6}
+    .frame{fill:none;stroke:var(--vq);stroke-width:2}.t1{font:600 12.5px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+    .t2{font:11px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}</style>${s}</svg>
+    <div class="shape" style="margin:6px 0 0">Thin lines: the 196 patches of one tile (fixed). Thick lines: the grid used at scale $k$. Every thick cell becomes one codebook index.</div>`;
+})();
+</script>
+<table>
+<tr><th>$k$</th><th>$(\xHk,\xWk)$</th><th>indices in $\mathbf{r}_k$</th><th>one cell covers</th><th>what it captures</th></tr>
+<tr><td>1</td><td>1×1</td><td>1</td><td>all 196 patches (the whole 224 px tile)</td><td>a tile summary, like [CLS]. This index is the SSL label of §4</td></tr>
+<tr><td>2</td><td>2×2</td><td>4</td><td>7×7 = 49 patches (a 112 px quarter)</td><td>how each quarter differs from the tile summary</td></tr>
+<tr><td>3</td><td>4×4</td><td>16</td><td>3.5×3.5 patches (56 px). Cells cut through patches, so the average uses fractional weights</td><td>finer differences between regions</td></tr>
+<tr><td>4</td><td>7×7</td><td>49</td><td>2×2 = 4 patches (32 px)</td><td>local detail</td></tr>
+<tr><td>5</td><td>14×14</td><td>196</td><td>1 patch (16 px). No resizing happens</td><td>per-patch detail (the patch VQ of §2)</td></tr>
+<tr><td></td><td></td><td><b>266</b></td><td colspan="2">total integers stored per tile</td></tr>
+</table>
+<p>Special cases (from the paper): keep only $r_1$ and you get plain VQ of the <i>average-pooled</i> patches, a [CLS]-like token. Keep only $r_K$ and you get the patch-level VQ of Section 2.</p>
+
+<h3>3.2 · Algorithm 1, as printed</h3>
+<div class="algo">
+<span class="kw">Inputs:</span> spatial tokens $ST=[h_1,\dots,h_n]$<br>
+<span class="kw">Hyperparameters:</span> steps $K$, resolutions $(\xHk,\xWk)_{k=1}^K$<br>
+<span class="ln">1</span> $f=\mathrm{Enc}(ST),\quad R=[\,]$<br>
+<span class="ln">2</span> <span class="kw">for</span> $k=1,\dots,K$ <span class="kw">do</span><br>
+<span class="ln">3</span>&nbsp;&nbsp;&nbsp;$r_k=Q(\mathrm{interpolate}(f,\xHk,\xWk))$<br>
+<span class="ln">4</span>&nbsp;&nbsp;&nbsp;$R=\mathrm{queue\_push}(R,r_k)$<br>
+<span class="ln">5</span>&nbsp;&nbsp;&nbsp;$z_k=\mathrm{lookup}(Z,r_k)$<br>
+<span class="ln">6</span>&nbsp;&nbsp;&nbsp;$z_k=\mathrm{interpolate}(z_k,\xHk,\xWk)$ &nbsp;<small style="font-family:system-ui;color:var(--muted)">← should be the full 14×14 grid, see below</small><br>
+<span class="ln">7</span>&nbsp;&nbsp;&nbsp;$f=f-\phi_k(z_k)$ &nbsp;<small style="font-family:system-ui;color:var(--muted)">← $\phi_k$ = learnable layer, §3.5</small><br>
+<span class="ln">8</span> <span class="kw">Return:</span> multi-scale tokens $R$ and indices $Z=[z_0,\dots,z_K]$
+</div>
+<p>The loop updates <b>one variable</b>, $f$. It starts as the encoder output, and after every level it holds only <i>what is still unexplained</i>, so it gets smaller. The algorithm does not write out a second quantity, but everything later depends on it: the running total of what was subtracted. I call it $\xFh$ (“F-hat”). It starts at 0, and every time line 7 subtracts $\phi_k(z_k)$ from $f$, the same amount is added to $\xFh$. At the end, $\xFh$ is the quantized version of the tile, and the decoder receives it (§3.6).</p>
+<div class="hint"><b>Typo in line 6.</b> Taken literally, it resizes $z_k$ to $(\xHk,\xWk)$, which is the size it already has. Line 7 subtracts it from $f$, which is 14×14, so it has to be resized to the <b>full</b> grid. VAR [60], where this algorithm comes from, writes $\mathrm{interpolate}(z_k,h_K,w_K)$ with a capital $K$, meaning the last and finest resolution. PathVQ’s lowercase $k$ is a typo.</div>
+
+<h3>3.3 · Line by line, as matrices (real sizes)</h3>
+<p>Flatten the 14×14 grid row by row, so $f$ becomes $\xFm\in\mathbb{R}^{196\times16}$. I write $\xFm^{(k)}$ for the residual at the <i>start</i> of level $k$. Resizing a grid is a <b>linear</b> operation, so it is multiplication by a fixed matrix:</p>
+<ul>
+<li>$\xPk\in\mathbb{R}^{(\xHk\xWk)\times196}$ <b>shrinks</b> 14×14 to $\xHk\times\xWk$. Each row averages the patches of one cell, so each row sums to 1.</li>
+<li>$\xUk\in\mathbb{R}^{196\times(\xHk\xWk)}$ <b>expands</b> it back to 14×14 by giving every patch the code of the cell it lies in.</li>
+<li>$\boldsymbol{\Pi}_k\in\{0,1\}^{(\xHk\xWk)\times C}$ is the one-hot matrix of $\mathbf{r}_k$, so “lookup” is $\boldsymbol{\Pi}_k\mathbf{V}$. All scales share one codebook $\mathbf{V}\in\mathbb{R}^{8192\times16}$. The paper calls it $Z$ in Algorithm 1 and $V$ in §3.2.1.</li>
+</ul>
+<table>
+<tr><th>Line</th><th>Matrix form</th><th>Shape</th><th>What happens</th></tr>
+<tr><td>1</td><td>$\xFm^{(1)}=\mathrm{Enc}(\mathbf{H}),\quad \xFh=\mathbf{0}$</td><td>196×16</td><td>Encode patches 1024→16 (Eq. 1). Nothing has been explained yet.</td></tr>
+<tr><td>3a</td><td>$\xXk=\xPk\,\xFm^{(k)}$</td><td>$(\xHk\xWk)$×16</td><td>Average the residual down to the coarse grid</td></tr>
+<tr><td>3b</td><td>$\mathbf{r}_k=\arg\max_{\text{row}}\big(\bar{\mathbf{X}}_k\,\xVb^{\top}\big)$</td><td>$\xHk\xWk$ integers</td><td>Snap every coarse cell to its nearest word (the quantizer of Eq. 2)</td></tr>
+<tr><td>4</td><td>$R\leftarrow(R,\ \mathbf{r}_k)$</td><td></td><td>Store the indices (the compressed output)</td></tr>
+<tr><td>5</td><td>$\xZk=\boldsymbol{\Pi}_k\mathbf{V}$</td><td>$(\xHk\xWk)$×16</td><td>Fetch the chosen words as vectors</td></tr>
+<tr><td>6</td><td>$\xZu=\xUk\,\xZk$</td><td>196×16</td><td>Expand back to the full 14×14 grid</td></tr>
+<tr><td>7</td><td>$\xFm^{(k+1)}=\xFm^{(k)}-\phi_k(\xZu)$<br>$\xFh\leftarrow\xFh+\phi_k(\xZu)$</td><td>196×16</td><td>Remove what this level explained and add it to the running total. The remainder goes to the next, finer level.</td></tr>
+</table>
+<div class="eq mat"><div class="lab">Matrix · after all K levels (telescoping)</div>
+$$ \xFh=\sum_{k=1}^{K}\phi_k\big(\xUk\,\boldsymbol{\Pi}_k\mathbf{V}\big)\in\mathbb{R}^{196\times16},\qquad \xFm^{(1)}=\xFh+\xFm^{(K+1)} $$</div>
+<div class="shape">The second identity holds exactly at every step: whatever is taken out of $\mathbf{F}$ is put into $\hat{\mathbf{F}}$. A small final residual $\mathbf{F}^{(K+1)}$ therefore means $\hat{\mathbf{F}}$ is a good copy of the encoder output.</div>
+
+<h3>3.4 · The matrices written out for $k=2$ ($2{\times}2$)</h3>
+<p><b>Small grid first</b>, so every entry fits on screen. Take a 4×4 grid of 16 cells, numbered row by row, and shrink it to 2×2. Each coarse cell is a 2×2 block of 4 cells:</p>
+$$ \begin{matrix}1&2&\mid&3&4\\5&6&\mid&7&8\\\hline 9&10&\mid&11&12\\13&14&\mid&15&16\end{matrix}\qquad \mathbf{P}=\tfrac14\begin{bmatrix}1&1&0&0&1&1&0&0&0&0&0&0&0&0&0&0\\0&0&1&1&0&0&1&1&0&0&0&0&0&0&0&0\\0&0&0&0&0&0&0&0&1&1&0&0&1&1&0&0\\0&0&0&0&0&0&0&0&0&0&1&1&0&0&1&1\end{bmatrix}\in\mathbb{R}^{4\times16} $$
+<p>Row 1 averages cells {1,2,5,6} (top-left quarter), row 2 averages {3,4,7,8}, and so on. The expand matrix is the same pattern transposed and without the ¼: $\mathbf{U}=4\mathbf{P}^\top\in\mathbb{R}^{16\times4}$. Row $i$ of $\mathbf{U}$ has a single 1, in the column of the quarter that cell $i$ belongs to, so every cell gets a copy of its quarter’s code.</p>
+
+<p><b>Real tile (14×14 → 2×2).</b> Same pattern with 7×7 blocks. It is easiest to build from two 1-D matrices, one for rows and one for columns, combined with a Kronecker product $\otimes$:</p>
+<div class="eq mat"><div class="lab">Matrix · down-resize, k = 2</div>
+$$ \xPo=\tfrac17\begin{bmatrix}\underbrace{1\cdots1}_{7}&\underbrace{0\cdots0}_{7}\\ 0\cdots0&1\cdots1\end{bmatrix}\in\mathbb{R}^{2\times14},\qquad \mathbf{P}_2=\xPo\otimes\xPo\in\mathbb{R}^{4\times196} $$
+$$ \big(\mathbf{P}_2\mathbf{F}\big)_{(a,b)}=\frac1{49}\sum_{i\in\text{block }a}\ \sum_{j\in\text{block }b} f_{ij},\qquad \text{block }1=\{1..7\},\ \text{block }2=\{8..14\} $$</div>
+<div class="eq mat"><div class="lab">Matrix · up-resize, k = 2</div>
+$$ \xUo=\begin{bmatrix}\mathbf{1}_7&\mathbf{0}\\\mathbf{0}&\mathbf{1}_7\end{bmatrix}\in\mathbb{R}^{14\times2},\qquad \mathbf{U}_2=\xUo\otimes\xUo=49\,\mathbf{P}_2^{\top}\in\mathbb{R}^{196\times4} $$</div>
+<p>Level 2 then runs as follows, with all shapes shown. $\mathbf{F}^{(2)}$ is what is left after level 1 removed the tile summary:</p>
+<div class="eq mat"><div class="lab">Matrix · level k = 2, full</div>
+$$ \underbrace{\mathbf{X}_2}_{4\times16}=\underbrace{\mathbf{P}_2}_{4\times196}\,\underbrace{\mathbf{F}^{(2)}}_{196\times16},\qquad \underbrace{\mathbf{r}_2}_{4\ \text{ints}}=\arg\max_{\text{row}}\big(\underbrace{\bar{\mathbf{X}}_2\,\xVb^{\top}}_{4\times8192}\big),\qquad \underbrace{\mathbf{Z}_2}_{4\times16}=\underbrace{\boldsymbol{\Pi}_2}_{4\times8192}\,\underbrace{\mathbf{V}}_{8192\times16} $$
+$$ \underbrace{\tilde{\mathbf{Z}}_2}_{196\times16}=\underbrace{\mathbf{U}_2}_{196\times4}\,\mathbf{Z}_2,\qquad \mathbf{F}^{(3)}=\mathbf{F}^{(2)}-\phi_2(\tilde{\mathbf{Z}}_2),\qquad \xFh\leftarrow\xFh+\phi_2(\tilde{\mathbf{Z}}_2) $$</div>
+<div class="shape">The other scales follow the same recipe. For 7×7 the blocks are 2×2 (weights ¼). For 14×14, $\mathbf{P}_5=\mathbf{U}_5=\mathbf{I}$. For 4×4 the 14 patches do not split evenly into 4 (3.5 each), so cells take fractional shares of the boundary patches. That is still one fixed matrix. VAR’s code resizes down by area-averaging and up with bicubic interpolation, which makes $\mathbf{U}_k$ smoother than the copy matrix shown here. It is still a fixed $196\times(H_kW_k)$ matrix.</div>
+
+<h3>3.5 · The learnable layer $\phi_k$ in the residual step</h3>
+<p>Line 7 does <b>not</b> subtract the expanded code $\xZu$ directly. It first passes it through a small <b>learnable</b> layer $\phi_k$ and subtracts $\phi_k(\xZu)$. PathVQ never says what $\phi_k$ is. Algorithm 1 is taken almost word for word from VAR [60], the paper it cites, which defines $\phi_k$ as a <b>3×3 convolution</b> ($d\to d$ channels, padding 1) on the 14×14 map, mixed half-and-half with the identity:</p>
+<div class="eq paper"><div class="lab">VAR’s definition (assumed for PathVQ)</div>
+$$ \phi_k(\tilde{z}_k)=\tfrac12\,\tilde{z}_k+\tfrac12\,\mathrm{Conv}_{3\times3}(\tilde{z}_k) $$</div>
+<div class="eq mat"><div class="lab">Matrix · same thing (im2col, as in §5)</div>
+$$ \phi_k(\xZu)=\tfrac12\,\xZu+\tfrac12\Big(\mathrm{Unfold}(\xZu)\,\xWphi+\mathbf{1}_{196}\,\mathbf{b}_{\phi_k}^{\top}\Big) $$</div>
+<div class="shape">$\mathrm{Unfold}(\tilde{\mathbf{Z}}_k)$ is $196\times144$: each row holds the 3×3 neighbourhood of one patch, $9\cdot16=144$ numbers. $\mathbf{W}_{\phi_k}$ is $144\times16$, so the output is $196\times16$, the same shape as $\mathbf{F}$.</div>
+<p><b>Why it is there.</b></p>
+<ul>
+<li><b>The expanded code is blocky.</b> After $\xUk$, all 49 patches of a 2×2 quarter hold the <i>identical</i> vector, so the code jumps abruptly at block borders. Real features change gradually. The 3×3 conv mixes each patch with its neighbours, which smooths those borders and lets the code fit the residual more closely, leaving less for the finer levels.</li>
+<li><b>One codebook serves five scales.</b> An average over 196 patches looks statistically different from a single patch, yet both must use the same 8192 words. Each $\phi_k$ can rescale and adjust the shared words to fit its own scale.</li>
+<li><b>Safe starting point.</b> Half of the output is the identity, so even an untrained $\phi_k$ behaves almost like plain residual quantization. Training starts stable.</li>
+</ul>
+<p><b>How it learns.</b> $\phi_k$ sits <i>after</i> the non-differentiable $\arg\max$, so gradients reach it normally. The reconstruction loss flows decoder → $\hat{\mathbf{F}}$ → $\phi_k$. It is trained together with the encoder, codebook and decoder during MSVQ pretraining, then frozen with them.</p>
+<p><b>Why subtract $\phi_k(\cdot)$ rather than the raw code?</b> $\hat{\mathbf{F}}$ is built from the same $\phi_k$ terms. Subtracting exactly what was added keeps $\mathbf{F}^{(1)}=\hat{\mathbf{F}}+\mathbf{F}^{(k+1)}$ true at every step, so each new level codes exactly what is still missing from $\hat{\mathbf{F}}$.</p>
+<p><b>Simpler variants.</b> A 1×1 conv instead of 3×3 is a single matrix: $\phi_k(\tilde{\mathbf{Z}}_k)=\tilde{\mathbf{Z}}_k\xPhi$ with $\xPhi\in\mathbb{R}^{16\times16}$. With $\phi_k=$ identity you get classic residual VQ (RQ-VAE [35]).</p>
+
+<h3>3.6 · What Algorithm 1 hands to the next step</h3>
+<p>For each tile, the algorithm produces two things:</p>
+<table>
+<tr><th>Output</th><th>What it is</th><th>Size</th></tr>
+<tr><td><b>$R=(\mathbf{r}_1,\dots,\mathbf{r}_5)$</b></td><td>The index maps, integers in $\{1..8192\}$. This is the compressed tile that gets <b>stored</b>.</td><td>1+4+16+49+196 = 266 integers (≈430 bytes at 13 bits each, vs. ≈800 KB for $\mathbf{H}$ in float32)</td></tr>
+<tr><td><b>$\xFh=\sum_k\phi_k(\xUk\boldsymbol{\Pi}_k\mathbf{V})$</b></td><td>The <b>quantized feature map</b>: a stand-in for the encoder output $\mathbf{F}$, built only from codebook words. The paper’s returned list $Z=[z_1,\dots,z_K]$ holds the pieces, and $\hat{\mathbf{F}}$ is their sum after $\phi_k$.</td><td>$196\times16$, i.e. $14\times14\times16$</td></tr>
+</table>
+<p>$\xFh$ can always be rebuilt from $R$ alone: look up the words, expand, apply $\phi_k$, and sum (lines 5–7 without the quantizer). The paper calls this “decoding … in reverse” and “re-embedding via a frozen VQ module”. Where each output goes:</p>
+<div class="algo">
+<span class="kw">MSVQ training</span> (Stage A, §2 + this section)<br>
+&nbsp;&nbsp;tile $\xrightarrow{\text{UNI}}$ $\mathbf{H}$ (196×1024) $\xrightarrow{\text{Enc}}$ $\mathbf{F}$ (196×16) $\xrightarrow{\text{Alg. 1}}$ $\hat{\mathbf{F}}$ (196×16) $\xrightarrow{\text{Decoder}}$ $\mathbf{O}$ (196×1024) → loss vs. $\mathbf{H}$ (Eq. 3)<br>
+<span class="kw">After training</span> (everything frozen, run once per tile)<br>
+&nbsp;&nbsp;$\mathbf{r}_1$ (1 integer per tile) → <b>SSL label</b>: histogram $\mathbf{q}$ for ABMIL (Eq. 4), target $z_i$ for masked modelling (Eq. 7)<br>
+&nbsp;&nbsp;$R$ $\xrightarrow{\text{re-embed}}$ $\hat{\mathbf{F}}$ (14×14×16) $\xrightarrow{\text{Conv}}$ 1×1024 per tile → <b>ABMIL / WSI-Transformer</b> (§4, §5)
+</div>
+<div class="shape">The Transformer decoder is used <b>only</b> to train the MSVQ, so that $\hat{\mathbf{F}}$ is forced to keep enough information to rebuild $\mathbf{H}$. After training, the decoder is thrown away. Downstream models never see the 1024-dim reconstruction. They get $\hat{\mathbf{F}}$ via the Conv module. During training, the straight-through trick of §2 applies to $\hat{\mathbf{F}}$: $\hat{\mathbf{F}}_{\mathrm{st}}=\mathbf{F}+\mathrm{sg}(\hat{\mathbf{F}}-\mathbf{F})$. The commitment term of Eq. 3 then compares $\mathbf{F}$ with $\hat{\mathbf{F}}$. The paper doesn’t write this out; it is the standard VAR / VQ-VAE setup.</div>
+
+<h4 style="margin:18px 0 6px;font:600 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)">Worked example: a 2×2 tile (n=4), d=2, two scales (1×1 then 2×2), φ = identity</h4>
+<div class="card">
+<p>Here $\phi_k$ is the identity so the numbers stay easy to follow. A trained $\phi_k$ would adjust each expanded code slightly before it is subtracted.</p>
+$$ \xV=\begin{bmatrix}0.5&-0.3\\-0.5&0.4\\0.1&0.6\\0.4&0.4\end{bmatrix},\qquad \mathbf{F}^{(1)}=\begin{bmatrix}0.9&0.2\\0.8&-0.1\\0.1&0.9\\-0.2&0.8\end{bmatrix},\qquad \xFh=\mathbf{0} $$
+<p><b>Level 1</b> ($1{\times}1$ grid, so $\mathbf{P}_1=\tfrac14\mathbf{1}^\top$ and $\mathbf{U}_1=\mathbf{1}_{4\times1}$). Average-pool, quantize, expand, subtract:</p>
+$$ \mathbf{X}_1=\tfrac14\mathbf{1}^\top\mathbf{F}^{(1)}=[0.40\ \ 0.45]\ \Rightarrow\ r_1=4,\ \ \mathbf{Z}_1=[0.4\ \ 0.4],\ \ \tilde{\mathbf{Z}}_1=\mathbf{U}_1\mathbf{Z}_1=\begin{bmatrix}0.4&0.4\\0.4&0.4\\0.4&0.4\\0.4&0.4\end{bmatrix} $$
+$$ \mathbf{F}^{(2)}=\mathbf{F}^{(1)}-\tilde{\mathbf{Z}}_1=\begin{bmatrix}0.5&-0.2\\0.4&-0.5\\-0.3&0.5\\-0.6&0.4\end{bmatrix},\qquad \xFh=\tilde{\mathbf{Z}}_1 $$
+<p><b>Level 2</b> ($2{\times}2$, which is the full grid here, so $\mathbf{P}_2=\mathbf{U}_2=\mathbf{I}$). Quantize the leftovers cell by cell:</p>
+$$ \mathbf{r}_2=[1,1,2,2],\quad \mathbf{Z}_2=\begin{bmatrix}0.5&-0.3\\0.5&-0.3\\-0.5&0.4\\-0.5&0.4\end{bmatrix},\quad \xFh=\tilde{\mathbf{Z}}_1+\mathbf{Z}_2=\begin{bmatrix}0.9&0.1\\0.9&0.1\\-0.1&0.8\\-0.1&0.8\end{bmatrix},\quad \mathbf{F}^{(3)}=\begin{bmatrix}0&0.1\\-0.1&-0.2\\0.2&0.1\\-0.1&0\end{bmatrix} $$
+<p><b>Output.</b> $R=(\,4\,;\ 1,1,2,2\,)$: five integers. Rebuilding from them gives $\hat{\mathbf{F}}$, which matches $\mathbf{F}^{(1)}$ to within ~0.2 (check: $\hat{\mathbf{F}}+\mathbf{F}^{(3)}=\mathbf{F}^{(1)}$ exactly). $\hat{\mathbf{F}}$ goes to the decoder during training, or to the Conv module downstream. <code>r₁ = 4</code> is the tile-level “word” that §4 reuses as the SSL target.</p>
+</div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="ssl">4 · Slide-level self-supervised learning <span class="tag">§3.3</span></h2>
+<p>The finished MSVQ is an <b>offline tokenizer</b>: each tile → an integer in $\{1..8192\}$ (its coarsest 1×1 index). Those integers become free labels, like BERT’s vocabulary. Two ways to use them:</p>
+
+<h3>4a · ABMIL-based SSL (Eq. 4–5)</h3>
+<p>Take a region of 256 tiles. Count how often each word occurs → a distribution $q$. Train ABMIL to predict that distribution.</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 4</div>
+$$ \mathcal{L}(\theta)=-\sum_{c=1}^{C}q_c(x)\,\log p_\theta(x)_c $$</div>
+<div class="eq paper"><div class="lab">Paper · Eq. 5</div>
+$$ p_\theta(x)_c=\mathrm{softmax}\{\mathrm{classifier}[\mathrm{AttnPool}(x)]\}_c $$</div>
+<p>$q$ is “the normalized frequency of tokens of class $c$ in the region”. With one-hot rows $\boldsymbol{\Pi}^{(0)}\in\{0,1\}^{256\times C}$ (one per tile), a column sum is a count:</p>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xqv=\tfrac1{256}\,\mathbf{1}^\top\boldsymbol{\Pi}^{(0)}\in\mathbb{R}^{1\times C},\qquad \xpv=\mathrm{softmax}\big(\underbrace{\mathbf{a}\,\xXr}_{\mathrm{AttnPool}}\,\xWc+\mathbf{b}_c\big)\in\mathbb{R}^{1\times C},\qquad \mathcal{L}=-\,\mathbf{q}\,(\log\mathbf{p})^\top $$</div>
+<div class="shape">$\mathbf{X}\in\mathbb{R}^{256\times1024}$ is the region’s tile-feature matrix (output of the Conv module, §5). $\mathbf{a}\in\mathbb{R}^{1\times256}$ are attention weights (as in §1), $\mathbf{W}_c\in\mathbb{R}^{1024\times C}$. $\mathcal{L}$ is a cross-entropy against a <i>soft</i> label: $(1{\times}C)(C{\times}1)=$ scalar.</div>
+<div class="card">
+<p><b>Toy:</b> $C=4$, four tiles with indices $[2,2,4,1]$ and a prediction $\mathbf{p}$:</p>
+$$ \boldsymbol{\Pi}^{(0)}=\begin{bmatrix}0&1&0&0\\0&1&0&0\\0&0&0&1\\1&0&0&0\end{bmatrix},\ \ \mathbf{q}=\tfrac14\mathbf{1}^\top\boldsymbol{\Pi}^{(0)}=[0.25\ \ 0.5\ \ 0\ \ 0.25],\ \ \mathbf{p}=[0.2\ \ 0.5\ \ 0.1\ \ 0.2] $$
+$$ \mathcal{L}=-(0.25\ln0.2+0.5\ln0.5+0\cdot\ln0.1+0.25\ln0.2)\approx1.151 $$
+</div>
+
+<h3>4b · WSI-Transformer SSL: masked tile modelling (Eq. 6–7)</h3>
+<p>BERT/MAE style: hide some tiles, predict each hidden tile’s MSVQ index. The input is pre-extracted features (not pixels). A shared learnable vector $e[M]$ replaces masked tiles; RoPE injects position.</p>
+<div class="eq paper"><div class="lab">Paper · Eq. 6 (printed garbled; this is the intended meaning)</div>
+$$ x^{\text{corrupt}}=\{\,t_i\ \text{if } i\notin M,\ \ e[M]\ \text{if } i\in M\,\}_{i=1}^{k} $$</div>
+<div class="eq paper"><div class="lab">Paper · Eq. 7</div>
+$$ \mathcal{L}_{\text{mask-modeling}}(\theta)=-\sum_{x\in\mathcal{D}}\sum_{i\in M}\log p\big(z_i\mid x^{M}_i\big) $$</div>
+<div class="eq mat"><div class="lab">Matrix</div>
+$$ \xXc=\mathrm{diag}(\mathbf{1}-\xmv)\,\xXr+\xmv\,\mathbf{e}[M]^\top,\qquad \xHo=\mathrm{Transformer}_{\text{RoPE}}(\mathbf{X}^{\text{corrupt}}),\qquad \xPm=\mathrm{softmax}_{\text{row}}(\xHo\,\xWc) $$
+$$ \mathcal{L}_{\text{mask-modeling}}=-\sum_{i=1}^{k}m_i\,\log P^{\text{mask}}_{i,\,z_i}=-\,\mathbf{m}^\top\Big[\big(\boldsymbol{\Pi}^{(0)}\odot\log\mathbf{P}^{\text{mask}}\big)\mathbf{1}_C\Big] $$</div>
+<div class="shape">$\mathbf{m}\in\{0,1\}^{k}$ marks masked tiles (paper setup: 96 of $k{=}256$). $\mathbf{X}\,(256{\times}1024)$ → $\mathbf{H}^{\text{out}}\,(256{\times}1024)$ → logits $(256{\times}C)$. $\odot$ = element-wise product: it keeps only the entry at the true index $z_i$ in each row; $m_i$ drops the unmasked rows. Cross-entropy over 8192 classes.</div>
+<p><b>RoPE in one line.</b> Queries/keys are rotated by an angle that grows with tile position: each pair of coordinates is multiplied by $\begin{bmatrix}\cos\alpha&-\sin\alpha\\ \sin\alpha&\cos\alpha\end{bmatrix}$. The dot product $(\mathbf{R}_i\mathbf{q})^\top(\mathbf{R}_j\mathbf{k})=\mathbf{q}^\top\mathbf{R}_{j-i}\mathbf{k}$ then depends only on the <i>relative</i> position $j-i$, which keeps spatial layout.</p>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="ft">5 · Downstream fine-tuning <span class="tag">§3.4</span></h2>
+<p>Each WSI becomes the compressed tensor $(N,14,14,d)$ (the quantized patch codes re-embedded from the codebook). A small conv stack with stride 2 turns each tile’s 14×14×16 grid into one rich 1024-vector, which then goes into ABMIL / the WSI-Transformer in place of the [CLS] matrix $\mathbf{S}$.</p>
+<p>Setup from the paper: 4 conv layers, stride 2, channels $16\to128\to256\to512\to1024$. Kernel size isn’t given; with $3{\times}3$, pad 1, the grid shrinks $14\to7\to4\to2\to1$, which lands exactly on $1{\times}1$ (my assumption).</p>
+<div class="eq mat"><div class="lab">Matrix · a convolution is one matrix product (im2col)</div>
+$$ \mathbf{Y}_{l}=\sigma\!\big(\mathrm{Unfold}(\mathbf{Y}_{l-1})\,\xWl+\mathbf{1}\mathbf{b}_l^\top\big),\qquad \mathbf{Y}_l\in\mathbb{R}^{(H_lW_l)\times C_l} $$
+$$ \xSp=\text{reshape}(\mathbf{Y}_4)\in\mathbb{R}^{N\times1024},\qquad \hat Y=g(\mathbf{S}';\theta) $$</div>
+<div class="shape">$\mathrm{Unfold}$ lays out every $3{\times}3$ neighbourhood as one row: $(H_lW_l)\times(9C_{l-1})$. Then $\mathbf{W}^{(l)}\in\mathbb{R}^{9C_{l-1}\times C_l}$. Example layer 1: $(49{\times}144)(144{\times}128)=49{\times}128$. The activation $\sigma$ isn’t specified in the paper.</div>
+<p><b>Why a pre-alignment step.</b> The codes live in the “middle” of an autoencoder, so their layout is arbitrary. During VQ pretraining the conv output is therefore aligned to the original coarsest-level tile feature, giving it a sensible starting point (paper Fig. 5: pretrained + fine-tuned wins). The formula isn’t written; the natural version, matching Eq. 3, is $\mathcal{L}_{\text{align}}=1-\cos(\mathbf{s}',\mathbf{s}_{\text{level-1}})$ per tile (my illustration).</p>
+<p>Survival tasks use the negative log-likelihood loss; classification reports macro-AUC / F1. Fine-tuning uses AdamW, lr $10^{-4}$, batch 1, 20 epochs; LoRA (rank 16) on the WSI-Transformer’s linear layers: $\mathbf{W}\to\mathbf{W}+\mathbf{B}\mathbf{A}$ with $\mathbf{B}\in\mathbb{R}^{d_{in}\times16}$, $\mathbf{A}\in\mathbb{R}^{16\times d_{out}}$.</p>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="pipe">6 · The whole pipeline in one place <span class="tag">§3.5</span></h2>
+<div class="algo">
+<span class="kw">Stage A — MSVQ (once, 1M tiles, UNI frozen)</span><br>
+<span class="ln">A1</span> $\mathbf{H}=\mathrm{UNI}(\text{tile})\in\mathbb{R}^{196\times1024}$<br>
+<span class="ln">A2</span> $\mathbf{F}=\mathrm{Enc}(\mathbf{H})$; run Algorithm 1 → indices $R=(\mathbf{r}_1,\dots,\mathbf{r}_5)$ and quantized map $\hat{\mathbf{F}}$<br>
+<span class="ln">A3</span> decoder rebuilds $\mathbf{O}$ from $\hat{\mathbf{F}}$; maximize $J=\mathrm{tr}(\bar{\mathbf{O}}\bar{\mathbf{H}}^\top)-\|\bar{\mathbf{E}}-\boldsymbol{\Pi}\bar{\mathbf{V}}\|_F^2$ (+ conv alignment)<br>
+<span class="kw">Stage B — slide SSL (250k regions of 256 tiles)</span><br>
+<span class="ln">B1</span> store the indices (paper: ≈65 MB, see §7); re-embed $R$ via frozen codebook + $\phi_k$ → $\hat{\mathbf{F}}$ per tile → $(256,14{\times}14,16)$; $\mathbf{r}_1$ = SSL label<br>
+<span class="ln">B2</span> Conv → $\mathbf{X}\in\mathbb{R}^{256\times1024}$<br>
+<span class="ln">B3</span> ABMIL: minimize $-\mathbf{q}(\log\mathbf{p})^\top$  or  Transformer: minimize Eq. 7<br>
+<span class="kw">Stage C — downstream task</span><br>
+<span class="ln">C1</span> per WSI: $(N,14,14,16)\to\mathrm{Conv}\to\mathbf{S}'\in\mathbb{R}^{N\times1024}$<br>
+<span class="ln">C2</span> $\hat Y=g(\mathbf{S}';\theta)$, fine-tune Conv + $g$ end to end
+</div>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="notes">7 · Things in the paper to be aware of</h2>
+<ul>
+<li><b>Level naming.</b> §3.3.1 says “level-1 quantized indices”, §3.3.2 says “level-0”, and Algorithm 1 returns $z_0,\dots,z_K$. All point to the same thing: the coarsest 1×1 map.</li>
+<li><b>Codebook letter.</b> The codebook is $V$ in §3.2.1 and $Z$ in §3.2.2/Alg. 1, while $Z$ is also used for the index list. One shared codebook; I write it $\mathbf{V}$ throughout.</li>
+<li><b>Algorithm 1, line 6</b> re-interpolates to $(\xHk,\xWk)$, which would do nothing. It must expand to the full 14×14 grid before the subtraction in line 7. VAR’s original writes $(h_K,w_K)$, the last scale.</li>
+<li><b>Algorithm 1, $\phi_k$</b> is never defined in PathVQ. §3.5 uses VAR’s version (½·identity + ½·3×3 conv). Whether PathVQ shares one $\phi$ across scales or uses five is not stated either.</li>
+<li><b>Algorithm 1 return</b> lists $z_0,\dots,z_K$ ($K{+}1$ items), but the loop only makes $z_1,\dots,z_K$.</li>
+<li><b>65 MB of indices.</b> 250k regions × 256 tiles ≈ 64M tiles, so 65 MB is about one byte per tile. That is enough for roughly one index per tile ($\mathbf{r}_1$), not all 266. Yet the same paragraph re-embeds the indices to $(256,14{\times}14,16)$, which needs the patch-level maps. The paper leaves this unresolved.</li>
+<li><b>Eq. 3</b> uses $v_i$ for “the chosen word of patch $i$”, i.e. $v_{z_i}$, and drops stop-gradient / codebook-vs-commit weighting.</li>
+<li>Not given in the paper: encoder hidden width, conv kernel size, the exact form of $\phi_k$, the resize method (area / bilinear / bicubic), the multi-scale loss, the alignment loss.</li>
+</ul>
+
+</main>
+</div>
+<div id="tipbox"></div>
+
+<script>
+/* ---------- symbol dictionary: key -> [name, description, dimension (TeX)] ---------- */
+const TIPS = {
+  N:["N","Number of tiles in one slide (WSI).","\\text{scalar, often}>10{,}000"],
+  n:["n","Patches per tile (14×14 grid of 16×16 patches).","\\text{scalar}=196"],
+  D:["D","Feature size of each ViT token.","\\text{scalar}=1024"],
+  d:["d","Size of the compressed (quantized) embedding.","\\text{scalar}=16"],
+  C:["C","Codebook size: number of learnable words.","\\text{scalar}=8192"],
+  K:["K","Number of MSVQ scales.","\\text{scalar}=5"],
+  s:["s  ([CLS])","Summary token of the tile: one vector standing for all patches.","1\\times D"],
+  sv:["s  ([CLS])","Summary token of the tile.","1\\times D"],
+  ST:["ST (spatial tokens)","All patch vectors of one tile from the frozen ViT.","n\\times D = 196\\times1024"],
+  Hm:["H = ST","Patch tokens of one tile, one row per patch.","n\\times D = 196\\times1024"],
+  hi:["h_i","Original ViT feature of patch i (the target to reconstruct).","D\\ (\\text{row of }\\mathbf{H})\\;=\\;1\\times1024"],
+  Sm:["S  (tile embeddings)","Stack of the N [CLS] vectors of a slide: standard input of MIL models.","N\\times D"],
+  Hall:["𝓗  (all spatial tokens)","Patch tokens of every tile in the slide: what PathVQ wants to use but cannot afford raw.","N\\times n\\times D"],
+  Va:["V_a (attention)","Attention-MIL projection matrix (standard ABMIL).","h_a\\times D"],
+  ww:["w (attention)","Attention-MIL scoring vector.","h_a\\times 1"],
+  Wc:["W_c  (classifier)","Linear classifier weights.","D\\times C\\ \\text{(SSL)}\\ \\text{or}\\ D\\times\\#\\text{classes}"],
+  Wa:["W₁","First encoder layer weights (D → m).","D\\times m"],
+  ba:["b₁","First encoder layer bias.","m\\times1"],
+  Wb:["W₂","Second encoder layer weights (m → d).","m\\times d"],
+  bb:["b₂","Second encoder layer bias.","d\\times1"],
+  Em:["E = [e₁…e_n]ᵀ","Encoder output: each patch squeezed from 1024 to 16 numbers.","n\\times d = 196\\times16"],
+  ei:["e_i","Encoded (16-dim) vector of patch i.","1\\times d\\ (\\text{row of }\\mathbf{E})"],
+  Eb:["Ē  (row-normalized E)","E with each row divided by its length (ℓ₂ norm), so rows are unit vectors.","n\\times d"],
+  V:["V  (codebook)","The C learnable words. Row j is v_j. Shared across all scales.","C\\times d = 8192\\times16"],
+  vj:["v_j","The j-th codebook word.","1\\times d\\ (\\text{row of }\\mathbf{V})"],
+  Vb:["V̄  (row-normalized V)","Codebook with unit-length rows.","C\\times d"],
+  G:["G = Ē V̄ᵀ","Cosine similarity of every patch to every codebook word.","n\\times C"],
+  Del:["Δ","Squared distance of every patch to every word between normalized vectors: 2 − 2G.","n\\times C"],
+  zv:["z  (indices)","For each patch, the index of its nearest codebook word. This is the compressed code.","n\\ (\\text{integers in }1..C)"],
+  zi:["z_i","Codebook index chosen for patch i.","\\text{scalar in }\\{1..C\\}"],
+  Pi:["Π (one-hot)","Selector matrix: Π_ij = 1 if patch i chose word j. Π V picks the rows.","n\\times C"],
+  Q:["Q  (quantized)","Codebook vectors actually chosen per patch.","n\\times d"],
+  Qs:["Q_st  (straight-through)","Equals Q in the forward pass; passes gradient straight to E in the backward pass.","n\\times d"],
+  Wu:["W_up","Decoder input layer (16 → 768).","d\\times768"],
+  bu:["b_up","Bias of decoder input layer.","768\\times1"],
+  Wo:["W_out","Decoder output layer (768 → 1024).","768\\times1024"],
+  bo:["b_out","Bias of decoder output layer.","1024\\times1"],
+  Om:["O = [o₁…o_n]ᵀ","Decoder reconstruction of the patch tokens.","n\\times D = 196\\times1024"],
+  oi:["o_i","Decoder output for patch i; trained to point the same way as h_i.","1\\times D"],
+  Ob:["Ō","O with unit-length rows.","n\\times D"],
+  Hb:["H̄","H with unit-length rows.","n\\times D"],
+  Fm:["F  (feature map f)","Encoded tile as a 14×14 grid, flattened to 196 rows of size d.","196\\times d"],
+  Pk:["P_k (down-resize)","Fixed matrix that averages the 14×14 grid down to H_k×W_k cells.","(H_kW_k)\\times196"],
+  Uk:["U_k (up-resize)","Fixed matrix that expands an H_k×W_k grid back to 14×14.","196\\times(H_kW_k)"],
+  Zk:["Z_k (level-k codes)","Codebook vectors chosen at scale k.","(H_kW_k)\\times d"],
+  Phi:["Φ_k (φ_k, 1×1 version)","Simplest form of the learnable layer φ_k: one d×d matrix applied to every patch (a 1×1 conv).","d\\times d = 16\\times16"],
+  Hk:["H_k — grid height at scale k","How many rows of cells the 14×14 patch grid is shrunk to at scale k.","\\text{integer}","1, 2, 4, 7, 14 for k = 1…5"],
+  Wk:["W_k — grid width at scale k","How many columns of cells the 14×14 patch grid is shrunk to at scale k. Here every grid is square, so W_k = H_k.","\\text{integer}","1, 2, 4, 7, 14 for k = 1…5"],
+  Fh:["F̂ — quantized feature map","Running total of everything the levels explained: Σ φ_k(U_k Π_k V). After the last level it stands in for F. The decoder receives it during training and the Conv module receives it downstream.","196\\times d = 14\\times14\\times16"],
+  Zu:["Z̃_k — expanded codes","Level-k codewords copied back up to the full 14×14 grid: U_k Z_k.","196\\times d"],
+  Xk:["X_k — pooled residual","The residual averaged down to the H_k×W_k grid: P_k F^(k). This is what gets quantized at level k.","(H_kW_k)\\times d","k = 2: 4×16"],
+  Wphi:["W_φk — conv weights of φ_k","The 3×3 convolution inside φ_k written as a matrix (im2col). Assumed from VAR; PathVQ does not specify it.","9d\\times d = 144\\times16"],
+  Po:["P^1D — 1-D average (14 → 2)","Averages the 14 rows (or columns) of the grid in two blocks of 7.","2\\times14"],
+  Uo:["U^1D — 1-D copy (2 → 14)","Copies 2 values back to 14 positions, 7 copies each.","14\\times2"],
+  rk:["r_k","Index map at scale k (the stored tokens).","(H_kW_k)\\ \\text{integers}"],
+  qv:["q  (soft target)","Normalized frequency of each codebook word among the 256 tile tokens of a region.","1\\times C\\ (\\text{sums to }1)"],
+  pv:["p_θ  (prediction)","Predicted word distribution for the region.","1\\times C\\ (\\text{sums to }1)"],
+  Xr:["X (region features)","Spatially enriched tile features of a region (after the Conv module).","256\\times1024"],
+  mv:["m (mask)","1 for masked tiles, 0 otherwise.","k\\times1\\ (k=256,\\ 96\\text{ ones})"],
+  Xc:["X^corrupt","Region features where masked tiles are replaced by the shared mask embedding.","k\\times D"],
+  Ho:["H^out","Transformer output per tile.","k\\times D"],
+  Pm:["P^mask","Predicted word distribution for every tile.","k\\times C"],
+  Wl:["W^(l)","Conv layer l as a matrix (im2col form).","(9C_{l-1})\\times C_l"],
+  Sp:["S′","Spatially enriched tile embeddings from the Conv module; replaces S.","N\\times1024"],
+  one:["1","Column of ones; copies a bias vector onto every row.","(\\text{length of the matrix})\\times1"]
+};
+
+/* macro name, tip key, tex */
+const MAC = [
+ ["xN","N","N"],["xn","n","n"],["xD","D","D"],["xd","d","d"],["xC","C","C"],["xK","K","K"],
+ ["xs","s","s"],["xsv","sv","\\mathbf{s}"],["xST","ST","ST"],["xHm","Hm","\\mathbf{H}"],["xh","hi","\\mathbf{h}"],
+ ["xSm","Sm","\\mathbf{S}"],["xHall","Hall","\\mathcal{H}"],["xVa","Va","\\mathbf{V}_a"],["xww","ww","\\mathbf{w}"],
+ ["xWc","Wc","\\mathbf{W}_c"],["xWa","Wa","\\mathbf{W}_1"],["xba","ba","\\mathbf{b}_1"],["xWb","Wb","\\mathbf{W}_2"],["xbb","bb","\\mathbf{b}_2"],
+ ["xEm","Em","\\mathbf{E}"],["xEb","Eb","\\bar{\\mathbf{E}}"],["xV","V","\\mathbf{V}"],["xVb","Vb","\\bar{\\mathbf{V}}"],
+ ["xG","G","\\mathbf{G}"],["xDel","Del","\\boldsymbol{\\Delta}"],["xzv","zv","\\mathbf{z}"],["xPi","Pi","\\boldsymbol{\\Pi}"],
+ ["xQ","Q","\\mathbf{Q}"],["xQs","Qs","\\mathbf{Q}_{\\mathrm{st}}"],["xWu","Wu","\\mathbf{W}_{\\mathrm{up}}"],["xbu","bu","\\mathbf{b}_{\\mathrm{up}}"],
+ ["xWo","Wo","\\mathbf{W}_{\\mathrm{out}}"],["xbo","bo","\\mathbf{b}_{\\mathrm{out}}"],["xOm","Om","\\mathbf{O}"],["xOb","Ob","\\bar{\\mathbf{O}}"],["xHb","Hb","\\bar{\\mathbf{H}}"],
+ ["xFm","Fm","\\mathbf{F}"],["xPk","Pk","\\mathbf{P}_k"],["xUk","Uk","\\mathbf{U}_k"],["xZk","Zk","\\mathbf{Z}_k"],["xPhi","Phi","\\boldsymbol{\\Phi}_k"],
+ ["xHk","Hk","H_k"],["xWk","Wk","W_k"],["xFh","Fh","\\hat{\\mathbf{F}}"],["xZu","Zu","\\tilde{\\mathbf{Z}}_k"],["xXk","Xk","\\mathbf{X}_k"],
+ ["xWphi","Wphi","\\mathbf{W}_{\\phi_k}"],["xPo","Po","\\mathbf{P}^{\\mathrm{1D}}"],["xUo","Uo","\\mathbf{U}^{\\mathrm{1D}}"],
+ ["xqv","qv","\\mathbf{q}"],["xpv","pv","\\mathbf{p}"],["xXr","Xr","\\mathbf{X}"],["xmv","mv","\\mathbf{m}"],
+ ["xXc","Xc","\\mathbf{X}^{\\text{corrupt}}"],["xHo","Ho","\\mathbf{H}^{\\text{out}}"],["xPm","Pm","\\mathbf{P}^{\\text{mask}}"],
+ ["xWl","Wl","\\mathbf{W}^{(l)}"],["xSp","Sp","\\mathbf{S}'"]
+];
+/* paper-style symbols (plain letters, with their own tooltip) */
+const PAPER = {xhi:["hi","h_i"],xei:["ei","e_i"],xoi:["oi","o_i"],xzi:["zi","z_i"],xvj:["vj","v_j"]};
+
+const macros = {};
+MAC.forEach(([m,k,t]) => macros["\\"+m] = "\\htmlClass{tip tip-"+k+"}{"+t+"}");
+Object.entries(PAPER).forEach(([m,[k,t]]) => macros["\\"+m] = "\\htmlClass{tip tip-"+k+"}{"+t+"}");
+/* \xh is used with a subscript in places: \xh_1 -> bold h with subscript */
+macros["\\xh"] = "\\htmlClass{tip tip-hi}{\\mathbf{h}}";
+
+/* =====================================================================
+   EXTRA TIPS: every bare letter, operator, function and prose term.
+   Entry = [name, description, shape(TeX, optional), "in the experiment" (optional)]
+   ===================================================================== */
+const LET = {
+ a:["a — attention weights","One weight per instance (tile or patch), all positive, summing to 1. Multiplying a·X gives a weighted average of the rows of X. In s ≈ aH it says how much each patch contributes to the summary.","1\\times N\\ \\text{(tiles) or }1\\times n\\ \\text{(patches)}","a region has 256 tiles → a is 1×256"],
+ b:["b — bias","A vector added after a matrix product (the “+ b” of z = Wx + b). 1ᵀ-copies it to every row.","\\text{length}=\\text{output width of the layer}"],
+ c:["c — class / word index","Runs over the C codebook words (1…C). Also the class index in the soft target q_c and p_c.","c\\in\\{1,\\dots,C\\}","C = 8192"],
+ d:TIPS_PLACEHOLDER("d"),
+ e:["e — encoded patch","e_i is the 16-number vector the encoder produces for patch i. e[M] is a different thing: the single learnable ‘mask’ vector that replaces hidden tiles.","e_i:1\\times d;\\ \\ e[M]:1\\times D","d = 16"],
+ f:["f — encoded feature map","In Algorithm 1: the encoded tile viewed as a 14×14 grid with d channels (flattened it is the matrix F).","14\\times14\\times d\\ \\leftrightarrow\\ 196\\times d","d = 16"],
+ g:["g(·;θ) — slide model","The network that turns tile features into one slide-level prediction: an attention-MIL model or a Transformer, with parameters θ.","\\text{input }N\\times D\\ \\to\\ \\text{prediction}"],
+ h:["h — original patch feature","h_i is the 1024-number feature of patch i from the frozen ViT. It is the ‘ground truth’ the decoder tries to rebuild.","1\\times D","D = 1024"],
+ i:["i — index","Counts items: patch i (1…n) or tile i (1…k) depending on the formula.","i\\in\\{1,\\dots,n\\}","n = 196 patches"],
+ j:["j — index","Runs over codebook words (1…C), or over columns of a matrix.","j\\in\\{1,\\dots,C\\}","C = 8192"],
+ k:["k — index / count","Scale index 1…K in MSVQ (k = 1 is the coarsest 1×1 map). In the masked-modelling section k is instead the number of tiles in a region.","k\\in\\{1,\\dots,K\\}","K = 5 scales; a region has k = 256 tiles"],
+ l:["l — layer index","Which conv layer of the Conv module (1…4).","l\\in\\{1,2,3,4\\}","channels 128→256→512→1024"],
+ m:["m — hidden width / mask flag","As a number: hidden width of the encoder MLP (the paper does not state it). As a vector m: m_i = 1 if tile i is masked, else 0.","\\text{scalar; or }k\\times1","96 of 256 tiles are masked"],
+ o:["o — decoder output","o_i is the decoder’s reconstruction of patch i. Training makes it point in the same direction as h_i (cosine).","1\\times D","D = 1024"],
+ p:["p — patch / probability","p_1…p_n are the image patches of a tile (16×16 pixels each). p_θ(x)_c is the model’s predicted probability for word c.","p_\\theta:1\\times C","16×16 px; C = 8192"],
+ q:["q — soft target","Fraction of tiles in a region that got each codebook word. It is the ‘label’ ABMIL is trained to predict. Sums to 1.","1\\times C","256 tiles per region"],
+ r:["r — index map","r_k is the grid of codebook indices at scale k (the stored compressed tokens).","(H_kW_k)\\ \\text{integers}","1, 4, 16, 49, 196 integers for the 5 scales"],
+ s:["s — [CLS] summary","One vector summarizing the whole tile; what most pathology models keep as the tile’s representation.","1\\times D","D = 1024"],
+ t:["t — tile embedding","t_i is the feature vector of tile i, the input token of the WSI-Transformer.","1\\times D","1024"],
+ u:["u — pooled vector","Attention-weighted sum of the tile features: u = a·X. One vector for the whole region/slide.","1\\times D","1×1024"],
+ v:["v — codebook word","v_j is the j-th learnable word (a 16-number vector) of the codebook V.","1\\times d","d = 16"],
+ w:["w — scoring vector","Attention-MIL parameter vector that turns each tile into a single attention score.","h_a\\times1"],
+ x:["x — input","A tile image (x_tile), a tile index x_i, or a region/WSI, depending on the formula. x_o is the ViT output [s; h₁…h_n].","\\text{tile: }224\\times224\\ \\text{pixels}","tile = 224×224 px, region = 3584×3584 px"],
+ y:["y","Output / label.","" ],
+ z:["z — code","z_i is the index (1…C) of the codebook word chosen for patch i. z_k (level-k codes) are the codebook vectors fetched at scale k.","z_i:\\text{integer};\\ \\ z_k:(H_kW_k)\\times d"],
+ A:["A (LoRA)","One of the two thin matrices LoRA adds to a frozen weight: W + BA.","16\\times d_{out}","rank = 16"],
+ B:["B (LoRA)","The other thin LoRA matrix: W + BA.","d_{in}\\times16","rank = 16"],
+ C:TIPS_PLACEHOLDER("C"), D:TIPS_PLACEHOLDER("D"),
+ E:["E — encoder output","All n encoded patches stacked as rows.","n\\times d","196×16"],
+ F:["F — feature map","The encoded tile as a matrix with one row per patch (14×14 grid flattened).","196\\times d","196×16"],
+ G:["G — similarity matrix","G = ĒV̄ᵀ: cosine similarity of every patch to every codebook word.","n\\times C","196×8192"],
+ H:["H — spatial tokens","Frozen-ViT patch features of one tile, one row per patch (= ST).","n\\times D","196×1024"],
+ I:["I — identity matrix","Ones on the diagonal, zeros elsewhere. Multiplying by I changes nothing.","\\text{square}"],
+ J:["J — objective","Per-tile training score: reconstruction similarity minus commitment distance. It is maximized.","\\text{scalar}"],
+ K:TIPS_PLACEHOLDER("K"),
+ M:["M — masked positions","The set of tile positions that are hidden in masked modelling.","|M|=96","96 of 256 tiles"],
+ N:TIPS_PLACEHOLDER("N"),
+ O:["O — decoder output","Decoder reconstruction of all n patches.","n\\times D","196×1024"],
+ P:["P — resize / probability matrix","P_k: fixed matrix that averages the 14×14 grid down to H_k×W_k. P^mask: predicted word distribution of every tile.","P_k:(H_kW_k)\\times196;\\ P^{\\text{mask}}:k\\times C"],
+ Q:["Q — quantized matrix","Codebook vectors chosen for each patch. In Algorithm 1, Q(·) is the quantizer function itself.","n\\times d","196×16"],
+ R:["R — multi-scale tokens","The list of index maps (r₁…r_K) that MSVQ outputs for a tile.","\\text{266 integers in total}","1+4+16+49+196 = 266"],
+ S:["S — tile embeddings","One [CLS] vector per tile, stacked.","N\\times D","N up to 10,000+, D = 1024"],
+ U:["U — up-resize","Fixed matrix that expands a coarse grid back to 14×14.","196\\times(H_kW_k)"],
+ V:["V — codebook","The C learnable words, one per row. Shared by all scales.","C\\times d","8192×16"],
+ W:["W — weight matrix","Learnable weights of a linear layer (z = xW + b).","\\text{input width}\\times\\text{output width}"],
+ X:["X — slide / region features","As in X=[x₁…x_N]: the WSI as a list of N tiles. As a matrix: tile features of a region, one row per tile.","N\\ \\text{tiles};\\ \\ 256\\times1024\\ \\text{(region)}","region = 256 tiles"],
+ Y:["Y — feature map / prediction","Ŷ is the model’s slide-level prediction. Y_l is the output of conv layer l.","\\hat Y:\\text{class scores};\\ \\ Y_l:(H_lW_l)\\times C_l"],
+ Z:["Z — level-k codes","Z_k = Π_k V: the codebook vectors selected at scale k.","(H_kW_k)\\times d"]
+};
+function TIPS_PLACEHOLDER(k){ return null; }
+["N","n","D","d","C","K"].forEach(k => LET[k] = TIPS[k]);
+LET.n = TIPS.n;
+const ST_TIP = ["ST — spatial tokens","The set of all patch vectors of one tile [h₁…h_n] produced by the frozen ViT (everything except [CLS]).","n\\times D","196×1024"];
+
+/* control sequences that get a tip. [key,name,desc,shape,real,takesScripts] */
+const CS = {
+ in:["∈","‘is an element of’ / ‘has shape’. x ∈ ℝ^{a×b} means x is a real matrix with a rows and b columns."],
+ notin:["∉","‘is not in’: tile i ∉ M means tile i is not masked."],
+ sum:["Σ  (sum)","Add up the terms for every value of the index below the symbol up to the value above it.",null,null,1],
+ tanh:["tanh","Squashes every entry smoothly into (−1, 1). The nonlinearity between the two encoder layers."],
+ cos:["cos  (cosine similarity)","cos(a,b) = a·b / (‖a‖‖b‖): 1 when two vectors point the same way, 0 when unrelated, −1 when opposite. Measures how well a rebuilt patch matches the original."],
+ log:["log","Natural logarithm. In cross-entropy, −log p is large when the model gives the right answer a small probability."],
+ ln:["ln","Natural logarithm."],
+ top:["ᵀ  (transpose)","Flips rows and columns: an a×b matrix becomes b×a."],
+ odot:["⊙  (element-wise product)","Multiplies two same-shaped matrices entry by entry (not a matrix product)."],
+ theta:["θ","All learnable parameters of the model being trained."],
+ sigma:["σ","A generic non-linear activation function (the paper does not say which)."],
+ alpha:["α","An angle. In RoPE it grows with the tile’s position."],
+ phi:["φ_k — learnable layer","Applied to the expanded level-k codes before they are subtracted from the residual and added to F̂ (Algorithm 1, line 7). PathVQ does not define it. In VAR, where the algorithm comes from, φ_k(x) = ½x + ½·Conv3×3(x).","196\\times d\\to196\\times d"],
+ otimes:["⊗ — Kronecker product","A⊗B replaces every entry a_ij of A with the block a_ij·B. Here it combines a row-resize and a column-resize into one 2-D resize matrix."],
+ times:["×","In a shape a×b: a rows and b columns."],
+ leftarrow:["←  (assign)","Replace the left side by the right side (an update step in the algorithm)."],
+ approx:["≈","approximately equal"],
+ Rightarrow:["⇒","implies"],
+ Longrightarrow:["⟹","implies"],
+ max:["max","Make this quantity as large as possible (training maximizes it).",null,null,1],
+ min:["min","The smallest value (used inside arg min).",null,null,1],
+ ell:["ℓ₂  (L2 normalization)","Divide a vector by its length so it has length 1. After this, only the direction matters.",null,null,1],
+ cdot:["·","multiplication"],
+ sin:["sin","Sine. With cos it builds the 2×2 rotation matrix used by RoPE."]
+};
+const CSLIT = [
+ ["\\arg\\min",["arg min","The index j that gives the smallest value. Here: the codebook word nearest to the patch.",null,"over j = 1…8192 words"],1],
+ ["\\arg\\max",["arg max","The index j that gives the largest value. Here: the codebook word most similar to the patch.",null,"over j = 1…8192 words"],1],
+ ["\\mathbb{R}",["ℝ","The real numbers. ℝ^{a×b} = matrices of a rows and b columns of real numbers."]],
+ ["\\mathbf{1}",["1  (ones vector)","A column of all ones. 1ᵀ-type products sum or copy: 1bᵀ copies bias b onto every row; 1ᵀΠ counts how often each word occurs.","\\text{length}=\\text{rows of the matrix it acts on}"]],
+ ["\\mathcal{L}",["𝓛 — loss","The number training tries to make small."]],
+ ["\\mathcal{D}",["𝒟 — dataset","The set of training tiles (or regions).","","1M tiles for VQ; 250k regions for slide SSL"]],
+ ["\\mathcal{H}",["𝓗 — all spatial tokens","Patch tokens of every tile in the slide.","N\\times n\\times D"]],
+ ["\\boldsymbol{\\Pi}",["Π — one-hot selector","Row i has a single 1 at the chosen word z_i. ΠV picks the codebook rows.","\\text{(tiles)}\\times C"]],
+ ["\\boldsymbol{\\Phi}",["Φ — learnable layer","1×1 (single-matrix) form of φ_k.","d\\times d"]],
+ ["\\hat Y",["Ŷ — prediction","The model’s output for the slide (class scores or a survival risk)."]],
+ ["\\hat{Y}",["Ŷ — prediction","The model’s output for the slide."]],
+ ["\\|_F",["‖·‖_F  Frobenius norm","Square root of the sum of squares of all entries of a matrix. Squared, it is the total squared distance between two matrices.","\\text{scalar}"]],
+ ["\\|",["‖·‖  (norm)","The length of a vector: √(sum of squares of its entries)."]]
+];
+const FN = { softmax:["softmax","Turns a row of scores into positive numbers that sum to 1 (probabilities)."],
+ tr:["tr  (trace)","Sum of the diagonal entries of a square matrix. tr(ŌH̄ᵀ) adds up the n patch-wise cosine similarities."],
+ diag:["diag","Builds a diagonal matrix from a list of numbers (or reads one). Dividing by diag(‖e_i‖) normalizes each row."],
+ sg:["sg  (stop-gradient)","Treat this value as a constant during backpropagation: no gradient flows through it."],
+ Enc:["Enc  (encoder)","MLP that shrinks each patch vector from 1024 to 16 numbers.","H:196\\times1024\\to196\\times16"],
+ Dec:["Dec  (decoder)","Transformer that rebuilds the 1024-dim patch features from the 16-dim quantized ones.","196\\times16\\to196\\times1024"],
+ Conv:["Conv","Convolution: a small filter slid over the grid. In φ_k it is 3×3 with d in/out channels and padding 1, so the 14×14 size is kept.","14\\times14\\times d\\to14\\times14\\times d"],
+ Unfold:["Unfold (im2col)","Lays out every 3×3 neighbourhood as one row, so a convolution becomes one matrix multiplication."],
+ AttnPool:["AttnPool","Attention pooling: the weighted sum u = a·X of tile features; gives one vector for the whole region.","256\\times1024\\to1\\times1024"],
+ Transformer:["Transformer","A stack of self-attention blocks: every token can look at every other token.","\\text{6 layers for the WSI-Transformer}"],
+ Block:["Block","One Transformer block: self-attention + MLP, with residual connections.","n\\times768\\to n\\times768","3 blocks in the decoder"],
+ UNI:["UNI","The frozen pathology foundation model (ViT-Large) whose patch features PathVQ compresses.","224\\times224\\ \\text{tile}\\to196\\times1024"],
+ interpolate:["interpolate","Resize a grid: average down to H_k×W_k (P_k), or expand back up to 14×14 (U_k). Resizing is linear, so it is a fixed matrix."],
+ lookup:["lookup","Fetch codebook rows by index: the same as multiplying the one-hot matrix Π by V."],
+ "queue\\_push":["queue_push","Append the new index map to the list R."],
+ ST:null
+};
+
+/* ---------------- prose glossary (auto-underlined everywhere) ---------------- */
+const GL = {
+ wsi:["WSI — whole-slide image","A digital scan of an entire tissue slide, often billions of pixels. Far too large to feed to a network at once, so it is cut into tiles.","","billions of pixels; N tiles can exceed 10,000"],
+ tile:["Tile","A 224×224-pixel crop of the slide. The ViT turns each tile into 196 patch vectors plus one [CLS] vector.","224\\times224\\ \\text{px}","N tiles per slide"],
+ patch:["Patch","A 16×16-pixel piece of a tile. A tile has 14×14 = 196 patches; each becomes a 1024-number vector (a ‘token’).","16\\times16\\ \\text{px}","196 per tile"],
+ vit:["ViT — Vision Transformer","Splits an image into patches, embeds each patch as a vector and mixes them with self-attention.","224\\times224\\to196\\times1024","UNI is a ViT-Large"],
+ cls:["[CLS] token","One extra vector the ViT outputs as a summary of the whole tile. Compact but discards spatial detail — the bottleneck PathVQ attacks.","1\\times D","1×1024"],
+ avg:["[AVG] / average pooling","Average of all patch vectors: s_avg = (1/n)·1ᵀH. Used by Virchow-2 alongside [CLS].","1\\times D"],
+ cpathfm:["CPathFM","Computational Pathology Foundation Model: a big network pretrained on many pathology images (UNI, Virchow-2, CONCH…)."],
+ fm:["Foundation model","A large model pretrained once on huge unlabeled data, then reused for many tasks."],
+ uni:["UNI","Pathology foundation model (ViT-Large) used as PathVQ’s frozen tile encoder.","224\\times224\\to196\\times1024","D = 1024"],
+ uni2:["UNI-2","Larger successor of UNI. Used as a baseline: scaling the model gave only marginal gains (~1%)."],
+ virchow:["Virchow-2","Foundation model that concatenates [CLS] with [AVG] for slight improvement (<1 point)."],
+ gigapath:["GigaPath","Slide-level foundation model: 12-layer WSI-Transformer pretrained with MAE (baseline)."],
+ titan:["TITAN","Slide-level foundation model: 6-layer WSI-Transformer pretrained with iBOT (baseline)."],
+ chief:["CHIEF","Slide-level model: ABMIL pretrained contrastively to predict the organ source (baseline)."],
+ st:["Spatial tokens (ST)","The n patch vectors of a tile, i.e. the matrix H. Contain where-and-what information that [CLS] throws away.","n\\times D","196×1024"],
+ codebook:["Codebook","A table of C learnable vectors (‘words’). Every patch is replaced by its nearest word. Storing the word’s index instead of 1024 floats is the compression.","C\\times d","8192 words × 16 numbers"],
+ word:["Codeword (‘word’)","One row v_j of the codebook. Patches that look alike map to the same word, like words in a vocabulary.","1\\times d","8192 words, 16 numbers each"],
+ vq:["VQ — vector quantization","Replace each vector by the closest entry of a learned table, keeping only the entry’s index. Lossy but very compact."],
+ msvq:["MSVQ — multi-scale VQ","VQ done at several grid resolutions with one shared codebook, each level coding the residual of the previous ones.","1+4+16+49+196\\ \\text{tokens}","K = 5 scales"],
+ quantizer:["Quantizer","The function Q(·): finds the nearest codebook word for every row (Eq. 2). Non-differentiable, hence the straight-through trick."],
+ encoder:["Encoder","Two-layer MLP with tanh. Shrinks each patch vector 1024 → 16.","196\\times1024\\to196\\times16"],
+ decoder:["Decoder","Linear 16→768, three Transformer blocks, linear 768→1024. Tries to rebuild the original patch features from the quantized codes.","196\\times16\\to196\\times1024"],
+ mlp:["MLP","Multi-layer perceptron: linear layer, nonlinearity, linear layer, … Each layer is z = xW + b."],
+ transformer:["Transformer","Network built from self-attention blocks. Here: a 3-block decoder, and a 6-layer WSI-Transformer over tiles."],
+ attention:["Attention","Learned weights that decide how much each item contributes to a weighted sum."],
+ abmil:["ABMIL","Attention-based multiple-instance learning: scores every tile, takes the attention-weighted sum, classifies the slide.","N\\times D\\to1\\times D\\to\\text{classes}"],
+ mil:["MIL — multiple instance learning","A slide has one label but thousands of unlabeled tiles (instances). The model must combine them into one prediction."],
+ ssl:["SSL — self-supervised learning","Training on labels made from the data itself (here: MSVQ indices), so no human annotation is needed.","","250k regions of 256 tiles"],
+ tokenizer:["Tokenizer","Maps a tile to a discrete index (like BERT’s vocabulary). Trained once, then frozen (‘offline’), so the targets are stable.","","1 index in {1…8192} per tile"],
+ ste:["Straight-through estimator","Trick for learning through a non-differentiable step: use the quantized value going forward, but pass the gradient unchanged to the encoder output."],
+ sg:["Stop-gradient","Mark a value as a constant for backpropagation."],
+ commit:["Commitment term","Penalty ‖ℓ₂(e_i) − ℓ₂(v_{z_i})‖² that keeps encoder outputs close to their chosen word."],
+ recon:["Reconstruction","Rebuilding the original patch features h from the compressed codes. Good reconstruction ⇒ little information lost."],
+ cosine:["Cosine similarity","1 if two vectors point the same way, 0 if unrelated. Ignores length.","\\in[-1,1]"],
+ normalize:["ℓ₂ normalization","Divide a vector by its length so it has length 1. For unit vectors, ‖a−b‖² = 2 − 2a·b, so nearest = most cosine-similar."],
+ onehot:["One-hot","A row with a single 1 and zeros elsewhere. Multiplying by a table selects one row of it.","1\\times C","C = 8192"],
+ residual:["Residual","What is left after subtracting what earlier levels already explained: F⁽ᵏ⁺¹⁾ = F − φ₁(U₁Z₁) − … − φ_k(U_kZ_k)."],
+ interp:["Interpolation","Resizing a grid. It is linear, so it can be written as a fixed matrix."],
+ softmax:["Softmax","softmax(x)_c = e^{x_c} / Σ e^{x_j}: turns scores into probabilities summing to 1."],
+ ce:["Cross-entropy","−Σ q_c log p_c : how surprised the model is by the true distribution. Zero only when p = q."],
+ rope:["RoPE — rotary position embedding","Rotates queries/keys by position-dependent angles, so attention depends on relative tile positions (2-D here)."],
+ lora:["LoRA","Fine-tune a frozen weight W by adding a small low-rank update BA.","d_{in}\\times16\\cdot16\\times d_{out}","rank 16"],
+ mask:["Masking","Hiding part of the input (96 of 256 tiles) so the model must predict it from context.","","96 of 256"],
+ mae:["MAE","Masked autoencoder: hide parts of the input and regress them back."],
+ bert:["BERT","Language model trained to predict masked words; PathVQ’s tile indices play the role of words."],
+ ibot:["iBOT","Masked-token prediction against an online tokenizer; reported as less stable than PathVQ’s offline tokenizer."],
+ conv:["Convolution","A small filter slid over a grid. Written as one matrix product via im2col.","","4 layers, stride 2"],
+ stride:["Stride","How many cells the filter moves each step; stride 2 halves the grid.","14\\to7\\to4\\to2\\to1"],
+ frob:["Frobenius norm","Square root of the sum of squares of all matrix entries."],
+ argm:["arg min / arg max","The index where the minimum / maximum occurs, not the value itself."],
+ soft:["Soft target","A full probability distribution used as the label instead of one right class."],
+ region:["Region","A 3584×3584-pixel crop = 16×16 = 256 tiles, the unit of slide-level pretraining.","256\\times1024","≈250k regions from TCGA"],
+ tcga:["TCGA","The Cancer Genome Atlas: public cancer slide collection used for pretraining and survival tasks."],
+ bracs:["BRACS","Breast carcinoma subtyping dataset: 547 WSIs, 3 classes."],
+ adamw:["AdamW","Gradient-descent optimizer with decoupled weight decay.","","lr 1e-4 fine-tune; 2e-4 VQ"],
+ auc:["AUC","Area under the ROC curve: how well scores rank positives above negatives (1 = perfect)."],
+ f1:["F1","Harmonic mean of precision and recall."],
+ cindex:["c-index","Survival metric: fraction of patient pairs whose predicted risk order matches the true survival order."],
+ nll:["NLL","Negative log-likelihood: the loss used for survival prediction."],
+ survival:["Survival prediction","Predict how long a patient survives from the slide."],
+ compress:["Compression","Reduces 200,704 numbers per tile to 3,136 (64×), or to 196 integers.","196\\times1024\\to196\\times16","64× smaller"],
+ bias:["Bias","The b in z = xW + b."],
+ logits:["Logits","Raw scores before softmax."],
+ gradient:["Gradient","Direction in which each parameter should change to reduce the loss."],
+ frozen:["Frozen","Parameters not updated during training."],
+ finetune:["Fine-tuning","Continuing training of a pretrained model on the downstream task."],
+ pretrain:["Pretraining","Training first on a generic task to get a good starting point."],
+ downstream:["Downstream task","The real task (tumour classification, survival) that the pretrained features are used for."],
+ classifier:["Classifier","A linear layer + softmax that maps features to class probabilities."]
+};
+const TERMS = [
+ ["whole[- ]slide images?","wsi"],["WSIs?","wsi"],["tiles?","tile"],["patch(?:es)?","patch"],["ViT(?:-Large)?","vit"],
+ ["\\[CLS\\]","cls"],["\\[AVG\\]|average[- ]pool(?:ed|ing)?","avg"],["CPathFMs?","cpathfm"],["foundation models?","fm"],
+ ["UNI-2","uni2"],["UNI","uni"],["Virchow-2","virchow"],["GigaPath","gigapath"],["TITAN","titan"],["CHIEF","chief"],
+ ["spatial tokens?","st"],["codebooks?","codebook"],["“?words?”?","word"],["multi-scale VQ","msvq"],["MSVQ","msvq"],
+ ["VQ","vq"],["vector quantiz(?:ation|ed)","vq"],["quantiz(?:er|ation|ed|e)","quantizer"],["encoder","encoder"],["decoder","decoder"],
+ ["MLP","mlp"],["Transformers?(?:-based)?","transformer"],["attention","attention"],["ABMIL","abmil"],["MIL","mil"],
+ ["self-supervised(?: learning)?","ssl"],["SSL","ssl"],["(?:offline )?tokenizer","tokenizer"],["straight-through","ste"],
+ ["stop-gradient","sg"],["commitment","commit"],["reconstruct(?:ion|s|ed)?","recon"],["cosine","cosine"],
+ ["normaliz(?:e|ed|ation)","normalize"],["one-hot","onehot"],["residual","residual"],["interpolat(?:e|ion)","interp"],
+ ["softmax","softmax"],["cross-entropy","ce"],["RoPE","rope"],["LoRA","lora"],["mask(?:ed|ing)?","mask"],["MAE","mae"],
+ ["BERT","bert"],["iBOT","ibot"],["conv(?:olution(?:al)?|s)?","conv"],["stride","stride"],["Frobenius norm","frob"],
+ ["arg ?m(?:in|ax)|argmax|argmin","argm"],["soft (?:target|label)","soft"],["regions?","region"],["TCGA","tcga"],["BRACS","bracs"],
+ ["AdamW","adamw"],["AUC","auc"],["F1","f1"],["c-index","cindex"],["NLL|negative log-likelihood","nll"],["survival","survival"],
+ ["compress(?:ion|ed|es)?","compress"],["bias","bias"],["logits","logits"],["gradients?","gradient"],["frozen","frozen"],
+ ["fine-tun(?:e|ing)","finetune"],["pretrain(?:ing|ed)?","pretrain"],["downstream","downstream"],["classifier","classifier"]
+];
+
+/* register everything in TIPS under unique keys */
+Object.entries(LET).forEach(([c,t]) => { if(t) TIPS["L_"+c] = t; });
+Object.entries(CS).forEach(([n,t]) => TIPS["C_"+n] = t);
+CSLIT.forEach(([lit,t],i) => TIPS["CL_"+i] = t);
+Object.entries(FN).forEach(([n,t]) => { if(t) TIPS["F_"+n.replace(/\\/g,"")] = t; });
+TIPS["L_ST"] = ST_TIP;
+Object.entries(GL).forEach(([k,t]) => TIPS["G_"+k] = t);
+
+/* ---------------- TeX auto-tagger: wraps every symbol in a tip ---------------- */
+const wrap = (key, inner) => "\\htmlClass{tip tip-"+key+"}{"+inner+"}";
+const macroNames = new Set(Object.keys(macros).map(m => m.slice(1)));
+const RAWARG = new Set(["text","mathrm","begin","end","hat","bar","tilde","operatorname"]);
+function grabScripts(s,i){            // collect following _x / ^x / _{..} raw operands
+  let res=[],j=i;
+  while(j<s.length && (s[j]==="_"||s[j]==="^")){
+    let op=s[j]; j++; while(s[j]===" ") j++;
+    if(s[j]==="{"){ let dep=0,st=j; for(;j<s.length;j++){ if(s[j]==="{")dep++; else if(s[j]==="}"){dep--; if(!dep){j++;break;}} } res.push([op,s.slice(st+1,j-1)]); }
+    else if(s[j]==="\\"){ const m=/^\\([a-zA-Z]+|.)/.exec(s.slice(j)); res.push([op,m[0]]); j+=m[0].length; }
+    else { res.push([op,s[j]]); j++; }
+  }
+  return [res,j];
+}
+const scripts = (arr) => arr.map(([op,b]) => op+"{"+tagTex(b)+"}").join("");
+function tagTex(s){
+  let out="",i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==="\\"){
+      // literal multi-token matches
+      let hit=false;
+      for(let li=0;li<CSLIT.length;li++){
+        const [lit,t,lim]=CSLIT[li];
+        if(s.startsWith(lit,i) && !(/[a-zA-Z]/.test(lit.slice(-1)) && /[a-zA-Z]/.test(s[i+lit.length]||""))){
+          i+=lit.length;
+          if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("CL_"+li, lit+scripts(sc)); }
+          else out+=wrap("CL_"+li, lit);
+          hit=true; break;
+        }
+      }
+      if(hit) continue;
+      const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
+      if(!m){ out+=s.slice(i,i+2); i+=2; continue; }       // \, \; \\ \{ ...
+      const name=m[1]; i+=m[0].length;
+      if(macroNames.has(name)){ out+="\\"+name; continue; }
+      if(name==="mathrm"||name==="operatorname"){
+        if(s[i]==="{"){ const e=s.indexOf("}",i); const word=s.slice(i+1,e); i=e+1;
+          const key=word.replace(/\\/g,"");
+          if(FN[word]) out+=wrap("F_"+key,"\\mathrm{"+word+"}"); else out+="\\mathrm{"+word+"}";
+          continue; }
+      }
+      if(["big","Big","bigg","Bigg","left","right"].includes(name)){
+        out+="\\"+name;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(["frac","tfrac","dfrac"].includes(name)){
+        const ops=[];
+        for(let q=0;q<2;q++){
+          while(s[i]===" ") i++;
+          if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } ops.push(s.slice(st+1,i-1)); }
+          else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); ops.push(mm[0]); i+=mm[0].length; }
+          else { ops.push(s[i]); i++; }
+        }
+        out+="\\"+name+"{"+tagTex(ops[0])+"}{"+tagTex(ops[1])+"}";
+        continue;
+      }
+      if(name==="bar"){
+        const mb=/^\{\\mathbf\{([EVOH])\}\}/.exec(s.slice(i));
+        if(mb){ out+="\\x"+mb[1]+"b"; i+=mb[0].length; continue; }
+      }
+      if(RAWARG.has(name)){
+        out+="\\"+name;
+        while(s[i]===" "){out+=" ";i++;}
+        if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } out+=s.slice(st,i); }
+        else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(CS[name]){
+        const lim=CS[name][4];
+        if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("C_"+name,"\\"+name+scripts(sc)); }
+        else out+=wrap("C_"+name,"\\"+name);
+        continue;
+      }
+      out+="\\"+name;
+      if(/^[a-zA-Z]/.test(s[i]||"")) {}  // keep spacing semantics
+      continue;
+    }
+    if(ch==="_"||ch==="^"){
+      out+=ch; i++; while(s[i]===" "){i++;}
+      if(s[i]==="{"){ continue; }                      // braced: inner scanned normally
+      if(i<s.length){
+        let tok;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); tok=mm[0]; }
+        else tok=s[i];
+        i+=tok.length; out+="{"+tagTex(tok)+"}";
+      }
+      continue;
+    }
+    if(/[A-Za-z]/.test(ch)){
+      if(ch==="S"&&s[i+1]==="T"&&!/[a-zA-Z]/.test(s[i+2]||"")){ out+=wrap("L_ST","ST"); i+=2; continue; }
+      if(TIPS["L_"+ch]) out+=wrap("L_"+ch,ch); else out+=ch;
+      i++; continue;
+    }
+    out+=ch; i++;
+  }
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+function tagMathInDOM(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest("script,style,nav")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.includes("$")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    n.nodeValue=n.nodeValue.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g,(all,disp,inl)=>
+      disp!==undefined?"$$"+tagTex(disp)+"$$":"$"+tagTex(inl)+"$");
+  });
+}
+function tagGlossary(root){
+  const parts=TERMS.map(([re,k],i)=>"(?<g"+i+">"+re+")");
+  const big=new RegExp("(?<![A-Za-z0-9])(?:"+TERMS.map(([re],i)=>"(?<g"+i+">"+re+")").join("|")+")(?![A-Za-z0-9])","g");
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest(".katex,.tip,script,style,nav,h1,h2,h3,.tag,#tipbox,code,.lab,svg")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const txt=n.nodeValue; big.lastIndex=0; let m,last=0,frag=null;
+    while((m=big.exec(txt))){
+      let gi=-1; for(let i=0;i<TERMS.length;i++){ if(m.groups["g"+i]!==undefined){gi=i;break;} }
+      if(gi<0||!m[0].length) continue;
+      frag=frag||document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const sp=document.createElement("span"); sp.className="tip g tip-G_"+TERMS[gi][1]; sp.textContent=m[0]; frag.appendChild(sp);
+      last=m.index+m[0].length;
+    }
+    if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag,n); }
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const css=document.createElement("style");
+  css.textContent=`
+  .tip{cursor:help;border-bottom:1px dotted color-mix(in srgb,var(--accent) 55%,transparent)}
+  .tip.g{border-bottom:1px dotted var(--vq);}
+  .katex .tip{border-bottom:none}
+  .katex .tip:hover{background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset;border-radius:2px}
+  .tip.g:hover{background:var(--vq-soft);color:var(--vq);outline:none}
+  #tipbox .r{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+  #tipbox .r b{color:#e9a26f}
+  #tipbox{max-width:380px}
+  .legend{font:14px/1.5 system-ui,sans-serif;background:var(--vq-soft);border-left:3px solid var(--vq);padding:10px 14px;border-radius:4px;margin:16px 0}
+  `;
+  document.head.appendChild(css);
+  const lead=document.querySelector(".sub");
+  if(lead){ const d=document.createElement("div"); d.className="legend";
+    d.innerHTML="<b>How to use:</b> move the mouse over (or tap) <u>anything</u> — every symbol inside the equations (<b>N, n, D, d, C, V, E, Σ, tanh, ⊙, ᵀ, ℝ …</b>) and every term in the text (<span class='tip g tip-G_codebook'>codebook</span>, <span class='tip g tip-G_cls'>[CLS]</span>, <span class='tip g tip-G_ssl'>SSL</span> …). A popup explains it, shows its <b>shape</b> and the <b>real value used in the paper’s experiment</b>."; lead.after(d); }
+  tagMathInDOM(document.body);
+  renderMathInElement(document.body, {
+    delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],
+    macros, trust:true, strict:false, throwOnError:false
+  });
+  tagGlossary(document.querySelector("main"));
+
+  const box=document.getElementById("tipbox"); let cur=null;
+  function show(el){
+    const key=[...el.classList].find(c=>c.startsWith("tip-"))?.slice(4);
+    const t=TIPS[key]; if(!t) return false;
+    box.innerHTML='<div class="n"></div><div class="d"></div>';
+    box.querySelector(".n").textContent=t[0];
+    box.querySelector(".d").textContent=t[1];
+    if(t[2]){ const s=document.createElement("div"); s.className="dim"; s.innerHTML="shape / size: <span></span>"; box.appendChild(s);
+      try{ katex.render(t[2],s.querySelector("span"),{throwOnError:false}); }catch(_){ s.querySelector("span").textContent=t[2]; } }
+    if(t[3]){ const r=document.createElement("div"); r.className="r"; r.innerHTML="<b>In the experiment:</b> "; r.appendChild(document.createTextNode(t[3])); box.appendChild(r); }
+    box.classList.add("on");
+    const r=el.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    const x=Math.min(Math.max(8,r.left+r.width/2-bw/2),innerWidth-bw-8);
+    let y=r.top-bh-10; if(y<8) y=r.bottom+10;
+    box.style.left=x+"px"; box.style.top=y+"px"; cur=el; return true;
+  }
+  document.addEventListener("mouseover",e=>{
+    const el=e.target.closest&&e.target.closest(".tip");
+    if(!el){ box.classList.remove("on"); cur=null; return; }
+    if(el!==cur) show(el);
+  });
+  document.addEventListener("click",e=>{ const el=e.target.closest&&e.target.closest(".tip"); if(el) show(el); else box.classList.remove("on"); });
+  document.addEventListener("scroll",()=>box.classList.remove("on"),{passive:true});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patch Attention Score</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#ffffff; --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd5;
+  --accent:#b4532a; --accent-soft:#f6e6dc; --vq:#1f6f6b; --vq-soft:#dff0ee;
+  --paper:#f1ede4; --code:#f3efe6; --tip-bg:#1d1b18; --tip-ink:#faf8f4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+    --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+    --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Charter","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:0 40px;padding:0 16px}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 0;font:14px/1.4 system-ui,sans-serif}
+nav b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav a{display:block;padding:5px 0 5px 10px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line)}
+nav a:hover{color:var(--accent);border-color:var(--accent)}
+nav a.vq{color:var(--vq);font-weight:600}
+main{padding:36px 0 120px;min-width:0}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:25px;margin:64px 0 6px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.005em}
+h3{font-size:18px;margin:30px 0 4px;font-family:system-ui,sans-serif}
+.sub{color:var(--muted);margin:0 0 18px}
+.tag{display:inline-block;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent);vertical-align:middle;margin-left:8px}
+.tag.vq{background:var(--vq-soft);color:var(--vq)}
+p{margin:10px 0}
+.hint{font:14px/1.5 system-ui,sans-serif;background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin:16px 0}
+.eq{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 16px;margin:14px 0;position:relative;overflow-x:auto}
+.eq .lab{font:600 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+.eq.paper{border-left:4px solid var(--accent)}
+.eq.mat{border-left:4px solid var(--vq);background:var(--panel)}
+.eq.mat .lab{color:var(--vq)}
+.shape{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin:-6px 0 14px 4px}
+.shape .katex{font-size:1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 18px 14px;margin:18px 0}
+.card h4{margin:14px 0 2px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.algo{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:14px 0;font:14.5px/1.9 "SF Mono",Menlo,monospace}
+.algo .kw{color:var(--accent);font-weight:700}
+.algo .ln{color:var(--muted);display:inline-block;width:24px}
+.algo .katex{font-size:1.02em}
+code{font:13.5px "SF Mono",Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:3px}
+.tip{cursor:help;border-radius:3px;transition:background .12s,color .12s}
+.tip:hover{background:var(--accent-soft);color:var(--accent);outline:1px dashed var(--accent);outline-offset:1px}
+#tipbox{position:fixed;z-index:50;max-width:340px;background:var(--tip-bg);color:var(--tip-ink);padding:10px 13px;border-radius:8px;font:13px/1.45 system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .1s,transform .1s;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+#tipbox.on{opacity:1;transform:none}
+#tipbox .n{font-weight:700;margin-bottom:3px}
+#tipbox .d{opacity:.88}
+#tipbox .dim{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+#tipbox .dim .katex{font-size:1.05em}
+.big{font:600 15px/1.5 system-ui,sans-serif}
+@media (max-width:860px){.wrap{display:block}nav{position:static;height:auto;padding:16px 0 0}}
+h4.ex{margin:18px 0 6px;font:600 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+ol{padding-left:22px}
+:root[data-theme="dark"]{
+  --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+  --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+  --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+}
+pre.algo{white-space:pre}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+@media (max-width:860px){table{display:block;overflow-x:auto}}
+ul li{margin:6px 0}
+</style>
+<style>
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:4px 10px 10px 0}
+.seg button{font:600 13px system-ui,sans-serif;padding:7px 12px;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--vq);color:var(--bg)}
+.attnwrap{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-start}
+table.attn{width:auto;border-collapse:separate;border-spacing:3px;font:13px/1 "SF Mono",Menlo,monospace;margin:0;display:table}
+table.attn th,table.attn td{border:0;padding:7px 6px;text-align:center}
+table.attn th{font:600 12px system-ui,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
+table.attn th.rh{text-align:right;cursor:pointer}
+table.attn td{background:var(--code);border-radius:4px;cursor:pointer;color:var(--ink)}
+table.attn td.use{background:var(--vq-soft);box-shadow:0 0 0 2px var(--vq) inset;font-weight:700}
+table.attn td.skip{background:var(--accent-soft);color:var(--accent);text-decoration:line-through}
+table.attn th.sel{color:var(--vq)}
+.attnside{font:14px/1.55 system-ui,sans-serif;min-width:240px;flex:1}
+.attnside table{width:auto;margin:6px 0 0;font:13.5px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;display:table}
+.attnside td,.attnside th{padding:3px 10px 3px 0;border:0}
+.attnside b{color:var(--vq)}
+.attnnote{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin-top:10px}
+.ans li{margin:8px 0}
+.verdict{font:600 14px system-ui,sans-serif;padding:8px 12px;border-radius:6px;margin:12px 0;display:inline-block}
+.verdict.no{background:var(--accent-soft);color:var(--accent)}
+.verdict.yes{background:var(--vq-soft);color:var(--vq)}
+.src a{color:var(--vq)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#short" class="vq">Short answers</a>
+  <a href="#matrix">1 · One entry of the matrix</a>
+  <a href="#rows">2 · Row-wise average</a>
+  <a href="#cols">3 · Column-wise average</a>
+  <a href="#tapfm" class="vq">4 · What TAPFM computes</a>
+  <a href="#rowp" class="vq">5 · Rows per patch?</a>
+  <a href="#colp" class="vq">6 · Columns per patch?</a>
+  <a href="#side">7 · Side by side</a>
+  <a href="#try">8 · Try it</a>
+  <a href="#tile">9 · The tile score is the same</a>
+  <a href="#prac">10 · Practical checks</a>
+  <a href="#rec" class="vq">11 · Recommendation</a>
+  <a href="#src">12 · Sources</a>
+</nav>
+<main>
+
+<h1>Patch attention score: rows or columns?</h1>
+<p class="sub">A companion to <code>tapfm_msvq_math.html</code> §2. It answers which way to average the last-layer attention matrix to score every patch of a tile, with the math, two toy examples and the practical side. <b>Hover any symbol</b> to see what it is and its shape.</p>
+
+<!-- ============================ short ============================ -->
+<h2 id="short">Short answers</h2>
+<ol class="ans">
+<li><b>Row-wise average of row $q$.</b> It describes how token $q$ <i>reads</i>: where its update comes from. Every row of a softmax sums to 1, so averaging a row over <b>all</b> columns gives $1/T$ for every token and carries no information. Averaging it over a subset of columns only measures how much $q$ reads from the tokens left out.</li>
+<li><b>Column-wise average of column $j$.</b> It describes how much the other tokens <i>read from</i> token $j$, which is token $j$’s contribution to them. Columns are not normalized, so the averages genuinely differ between tokens. Averaged over all rows they even form a probability distribution.</li>
+<li><b>TAPFM computes a row-wise average:</b> the CLS row, averaged over the patch columns. The repo code is <code>attn[:, :, 0, n_prefix:]</code> followed by a mean over the key axis. But each entry it averages, $A_{\text{cls},j}$, is “how much CLS reads from patch $j$”, and TAPFM’s own text calls that the importance of token $j$. That entry sits in <b>column</b> $j$.</li>
+<li><b>A row-wise average per patch</b> (“replace cls by the patch”) can be computed, but as a patch importance it does not make sense. It equals $(1-\text{self}-\text{CLS}-\text{registers})/(n-1)$. It cannot see which patches are read, it is capped at $1/(n-1)$, and pooling with it averages over at least $\bar\rho\,n$ patches whatever the image shows (§5).</li>
+<li><b>A column-wise average per patch</b> (over the other patches’ rows, self left out) does make sense. It is TAPFM’s own importance, “attention received”, with the reader generalized from CLS alone to all other patches. It can single out a few patches, its tile-level average equals the row version’s, and it costs the same (§6). <b>Recommendation: use the column score; keep the row score as an ablation.</b></li>
+</ol>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="matrix">1 · What one entry of the matrix means</h2>
+<p>A tile with $n$ patches gives $T=n+1$ tokens, CLS first. H-Optimus-0 also has 4 registers, so $T=n+5=261$ for $n=256$. For one head of the last block:</p>
+<div class="eq mat"><div class="lab">Matrix · one head, one tile</div>
+$$ \xQ=\xX W_Q,\quad \xK=\xX W_K,\quad \xVv=\xX W_V\in\mathbb{R}^{T\times d_h} $$
+$$ \xA=\mathrm{softmax}_{\text{row}}\Big(\frac{\xQ\xK^{\top}}{\sqrt{d_h}}\Big)\in\mathbb{R}^{T\times T},\qquad \xO=\xA\,\xVv $$
+$$ o_q=\sum_{j=1}^{T}A_{q,j}\,v_j\qquad\Longrightarrow\qquad A_{q,j}=\text{the share of token }q\text{’s update that comes from token }j $$</div>
+<div class="shape">Read every entry as “row $q$ reads from column $j$”. The row index is the <b>reader</b> (the query) and the column index is the <b>source</b> (the key and value). $A_{q,j}$ is how much of $q$’s update comes from $j$; equivalently, how much $j$ contributes to $q$. The softmax runs along each row, so <b>rows are normalized and columns are not</b>. Everything below follows from that asymmetry.</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="rows">2 · Row-wise average: what it measures</h2>
+<div class="eq mat"><div class="lab">Matrix · row q</div>
+$$ \sum_{j=1}^{T}A_{q,j}=1\quad\text{for every }q\qquad\Longrightarrow\qquad \frac1T\sum_{j=1}^{T}A_{q,j}=\frac1T\quad(\text{the same number for every token}) $$
+$$ \text{over a subset }\mathcal{J}\text{ of columns:}\qquad \frac{1}{|\mathcal{J}|}\sum_{j\in\mathcal{J}}A_{q,j}=\frac{1}{|\mathcal{J}|}\Big(1-\sum_{j\notin\mathcal{J}}A_{q,j}\Big) $$</div>
+<div class="shape">A row describes the <b>reader</b>: where token $q$ takes its information from. Averaged over all columns it is always $1/T$. Averaged over a subset, it is fixed by how much $q$ gives to the tokens <i>left out</i>. A row average can never say which of the included columns were read; it only says how much reading went outside them.</div>
+<h4 class="ex">Toy 1: CLS + 4 patches, 1 head</h4>
+<div class="card">
+$$ \xA=\begin{bmatrix}0.20&\mathbf{0.50}&0.10&0.10&0.10\\0.30&0.40&0.10&0.10&0.10\\0.60&0.10&0.10&0.10&0.10\\0.10&0.30&0.20&0.30&0.10\\0.50&0.20&0.10&0.10&0.10\end{bmatrix}\qquad\text{rows and columns ordered cls},\ p_1,\ p_2,\ p_3,\ p_4 $$
+$$ \text{row averages over all 5 columns: }(0.20,\ 0.20,\ 0.20,\ 0.20,\ 0.20) $$
+<p>All equal, as the identity says.</p>
+</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="cols">3 · Column-wise average: what it measures</h2>
+<div class="eq mat"><div class="lab">Matrix · column j</div>
+$$ \frac1T\sum_{q=1}^{T}A_{q,j}\in[0,1],\qquad \sum_{j=1}^{T}\Big(\frac1T\sum_{q=1}^{T}A_{q,j}\Big)=\frac1T\sum_{q=1}^{T}\underbrace{\sum_{j}A_{q,j}}_{=1}=1,\qquad \text{i.e. }\ \frac1T\,\xA^{\top}\xone\ \text{ is a distribution over tokens} $$</div>
+<div class="shape">A column describes the <b>source</b>: how much every token takes from token $j$. That is $j$’s contribution to the tile’s updated tokens. Nothing forces columns to be equal: a token nobody reads scores 0, and a token everybody reads scores near 1. The column averages add up to 1, so they form the attention distribution of an “average reader”.</div>
+<div class="card">
+$$ \text{toy 1, column averages over all 5 rows: }(\text{cls }0.34,\ p_1\ 0.30,\ p_2\ 0.12,\ p_3\ 0.14,\ p_4\ 0.10),\qquad \text{sum}=1 $$
+<p>These differ. $p_1$ is the patch the tile reads most.</p>
+</div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="tapfm">4 · Which one TAPFM computes <span class="tag">TAPFM §3.2, Eq. 1</span></h2>
+<div class="eq paper"><div class="lab">Paper · Eq. 1</div>
+$$ a_i=\frac{1}{H}\sum_{h=1}^{H}\frac{1}{N}\sum_{j=1}^{N}A^{h}_{\text{cls},j} $$</div>
+<p>The row is fixed to cls, and the sum runs over the column index $j$ (patches only). It is a <b>row-wise average</b> of the CLS row. The repo code says the same thing. <code>attn</code> has shape <code>[B, heads, query, key]</code>: index <code>0</code> on the query axis picks the CLS row, <code>n_prefix:</code> on the key axis keeps the patch columns, and the mean runs over those columns:</p>
+<div class="eq mat"><div class="lab">Code · tapfm/training_tapfm.py</div>
+<p style="font:13.5px/1.7 'SF Mono',Menlo,monospace;margin:8px 0"><code>cls_attn = attn[:, :, 0, n_prefix:].mean(dim=1)</code> &nbsp;# CLS row, patch columns, mean over heads → [B, N]<br><code>image_importance = cls_attn.mean(dim=1, keepdim=True)</code> &nbsp;# mean over the N columns → [B, 1]</p></div>
+<div class="eq mat"><div class="lab">Matrix · what the number is</div>
+$$ a_i=\frac{1}{N}\Big(1-\bar A_{\text{cls},\text{cls}}-\sum_{k=1}^{4}\bar A_{\text{cls},\text{reg}_k}\Big)\qquad(\text{toy 1: }\tfrac14(1-0.20)=0.200) $$</div>
+<p><b>Its stated reason is a column idea.</b> TAPFM §3.2 writes: “The CLS token attends to all other tokens, to compute attention weights that <i>indicate the importance of each token</i> for the feature representation.” The per-token importance there is $A_{\text{cls},j}$: what CLS takes from patch $j$, that is, patch $j$’s contribution to CLS. That is the entry of <b>column</b> $j$ in the CLS row. TAPFM then averages these importances over $j$ to get one number per tile.</p>
+<div class="shape"><b>Why a row average is acceptable for a tile.</b> There is one special reader, CLS, and its output <i>is</i> the tile feature $z_i$ that TAPFM pools. “How much of the tile feature is built from patch content” is therefore a statement about the pooled object itself. It is still weak: it cannot say which patches matter, and across tiles it is nearly uniform, which is why TAPFM needs min-max + softmax.</div>
+<div class="hint"><b>Direction.</b> $A_{\text{cls},j}$ is how much CLS reads from patch $j$, which is patch $j$’s contribution <i>to</i> CLS. It is not CLS’s contribution to the patches. CLS’s contribution to the patches is the CLS <b>column</b>, $A_{q,\text{cls}}$ for patch rows $q$.</div>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="rowp">5 · Row-wise per patch: can we, and does it make sense?</h2>
+<p>“Replace cls by the patch” means taking patch $p$’s own row, over the other patch columns:</p>
+<div class="eq mat"><div class="lab">Matrix · row score of patch p</div>
+$$ r_p=\frac{1}{n-1}\sum_{\substack{j\in\mathcal{P}\\ j\ne p}}\bar A_{p,j}=\frac{1-g_p}{n-1},\qquad g_p=\bar A_{p,p}+\bar A_{p,\text{cls}}+\sum_{k=1}^{4}\bar A_{p,\text{reg}_k},\qquad \xr=\frac{1}{n-1}\Big(\xApp\xone-\mathrm{diag}\,\xApp\Big) $$</div>
+<p>It can be computed. The question is what it measures. Three properties follow directly from the row-sum identity:</p>
+<ol>
+<li><b>It cannot see which patches are read.</b> $r_p$ depends only on $g_p$, the attention patch $p$ gives to itself, CLS and the registers. One patch spreading 0.7 over background patches and another putting 0.7 on a single tumour nucleus get the same score.</li>
+<li><b>It is capped, so it cannot concentrate.</b> $0\le r_p\le\frac{1}{n-1}$, and the mean is $\bar r=\frac{\bar\rho}{n-1}$, with $\bar\rho=1-\bar g$ the average share patches give to other patches. With pooling weights $\pi_p=r_p/\sum r$:</li>
+</ol>
+<div class="eq mat"><div class="lab">Bound · effective number of pooled patches</div>
+$$ \pi_p\le\frac{1/(n-1)}{n\bar\rho/(n-1)}=\frac{1}{n\bar\rho}\quad\Longrightarrow\quad n_{\text{eff}}=\frac{1}{\sum_p\pi_p^2}\ \ge\ \frac{1}{\max_p\pi_p}\ \ge\ \bar\rho\,n $$</div>
+<div class="shape">Whatever the image shows, pooling with row scores always averages over at least $\bar\rho n$ patches. For $n=256$: $\bar\rho=0.7$ gives $n_{\text{eff}}\ge179.2$, $\bar\rho=0.5$ gives $\ge128$, and $\bar\rho=0.3$ gives $\ge76.8$. The most-weighted patch gets at most $1/(n\bar\rho)$ (0.0056 for $\bar\rho=0.7$) against a uniform $1/256=0.0039$.</div>
+<ol start="3">
+<li><b>It points at the reader, not the source.</b> In toy 1, $p_3$ has the highest row score because it reads a lot from $p_1$. The patch that shapes $p_3$ is $p_1$, and $p_1$ gets one of the lowest row scores.</li>
+</ol>
+<h4 class="ex">Toy 2: 6 patches, every patch reads mostly from $p_2$ and $p_5$</h4>
+<div class="card">
+<p>Each patch gives 0.15 to CLS and 0.15 to itself. The other 0.70 goes to $p_2$ and $p_5$; $p_2$ and $p_5$ read each other. CLS reads $p_2$ and $p_5$ with 0.40 each and the rest with 0.025 each:</p>
+$$ \xA=\begin{bmatrix}0.10&0.025&\mathbf{0.40}&0.025&0.025&\mathbf{0.40}&0.025\\0.15&0.15&0.35&0&0&0.35&0\\0.15&0&0.15&0&0&0.70&0\\0.15&0&0.35&0.15&0&0.35&0\\0.15&0&0.35&0&0.15&0.35&0\\0.15&0&0.70&0&0&0.15&0\\0.15&0&0.35&0&0&0.35&0.15\end{bmatrix}\qquad\text{order: cls},\ p_1,\dots,p_6 $$
+$$ \xr=(0.14,\ 0.14,\ 0.14,\ 0.14,\ 0.14,\ 0.14)\ \Rightarrow\ \xpi=\big(\tfrac16,\dots,\tfrac16\big),\quad n_{\text{eff}}=6 $$
+<p>The row score sees nothing: every $g_p=0.30$. The pooling is a plain mean, although every token of the tile, CLS included, relies on $p_2$ and $p_5$.</p>
+</div>
+<p><b>What training would do with it.</b> TAL moves each score along its gradient. $\partial r_p/\partial\bar A_{p,j}=\frac{1}{n-1}$ for other patches $j$, so the attention loss can only change how much each patch reads from patches versus from itself, CLS and the registers. That changes <i>reading habits</i>; it does not tell the ViT which patches matter.</p>
+<div class="verdict no">Verdict: computable, the formal twin of TAPFM’s tile score, but not a patch importance.</div>
+<p>The analogy with TAPFM breaks at one point. For a tile, the reader (CLS) <i>is</i> the vector being pooled. For a patch, its row says how contextual its own token is, which is a different question from how important the patch is to the tile. And because of the cap, the pooling would stay close to a mean anyway.</p>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="colp">6 · Column-wise per patch: does it make sense?</h2>
+<div class="eq mat"><div class="lab">Matrix · column score of patch j</div>
+$$ c_j=\frac{1}{n-1}\sum_{\substack{q\in\mathcal{P}\\ q\ne j}}\bar A_{q,j},\qquad \xc=\frac{1}{n-1}\Big(\xApp^{\top}\xone-\mathrm{diag}\,\xApp\Big)\in\mathbb{R}^{n} $$</div>
+<ol>
+<li><b>Meaning.</b> $c_j$ is the average share of the <i>other</i> patches’ updates that comes from patch $j$: patch $j$’s contribution to the tile’s patch tokens, which are exactly the tokens we quantize and pool. Self-attention ($q=j$) is left out because a patch feeding itself says nothing about its influence on others.</li>
+<li><b>It is TAPFM’s own importance, with more readers.</b> With CLS as the only reader, $c_j$ would be $\bar A_{\text{cls},j}$, the quantity TAPFM calls “the importance of each token”. The column score keeps that definition and lets all $n-1$ other patches vote instead of one token. This is what “not only the CLS token’s contribution” means mathematically.</li>
+<li><b>It can concentrate.</b> $0\le c_j\le1$, with the same mean $\frac{\bar\rho}{n-1}$ as the row score. Each reader $q$ can give patch $j$ at most its own patch share $\rho_q=1-g_q$, so $\max_j c_j/\bar c\le n\sum_{q\ne j}\rho_q\big/\sum_q\rho_q\le n$. The ratio approaches 256 when every patch reads the same patch, against at most $1/\bar\rho=1.43$ for rows ($\bar\rho=0.7$). Pooling can focus on a handful of patches when the tile’s own attention does.</li>
+<li><b>It is not blind.</b> Different reading patterns give different column scores.</li>
+<li><b>What training does with it.</b> $\partial c_j/\partial\bar A_{q,j}=\frac{1}{n-1}$, so the attention loss changes how much the <i>other</i> patches read from patch $j$. It teaches the ViT which patches the tile should rely on: the patch-level version of TAPFM training where CLS looks.</li>
+</ol>
+<div class="card">
+$$ \text{toy 2:}\quad \xc=(0,\ 0.42,\ 0,\ 0,\ 0.42,\ 0)\ \Rightarrow\ \xpi=(0,\ 0.5,\ 0,\ 0,\ 0.5,\ 0),\quad n_{\text{eff}}=2 $$
+$$ \text{toy 1:}\quad \xc=(0.200,\ 0.133,\ 0.100,\ 0.100),\qquad \xr=(0.100,\ 0.100,\ 0.200,\ 0.133) $$
+<p>In toy 2 the column score finds exactly the two patches that CLS also reads most (0.40 each), so the column view and TAPFM’s CLS view agree. In toy 1 the two scores rank the patches in opposite order: rows favour the reader $p_3$, columns the source $p_1$.</p>
+</div>
+<div class="verdict yes">Verdict: makes sense. It is the per-patch version of TAPFM’s attention-received importance.</div>
+<p><b>Caveat: attention sinks.</b> In ViTs without registers, a few low-information background tokens can become “sinks” that everyone reads (Darcet et al., 2024), and they would get high column scores. H-Optimus-0 has 4 registers that take over that role, and the registers are excluded from both rows and columns here. A check on real tiles is still needed (§10).</p>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="side">7 · Side by side</h2>
+<table>
+<tr><th></th><th>TAPFM tile score</th><th>Row per patch $r_p$</th><th>Column per patch $c_j$</th></tr>
+<tr><td>reads</td><td>CLS row, patch columns</td><td>row $p$, other patch columns</td><td>column $j$, other patch rows</td></tr>
+<tr><td>means</td><td>share of the tile feature built from patches</td><td>share of patch $p$’s own update built from other patches</td><td>share of the other patches’ updates that comes from $j$</td></tr>
+<tr><td>equals</td><td>$(1-\text{self}-\text{reg})/n$</td><td>$(1-g_p)/(n-1)$</td><td>no shortcut: depends on who reads $j$</td></tr>
+<tr><td>range</td><td>$[0,\ 1/n]$</td><td>$[0,\ 1/(n-1)]$</td><td>$[0,\ 1]$</td></tr>
+<tr><td>sees which patches matter</td><td>no</td><td>no</td><td>yes</td></tr>
+<tr><td>pooling breadth</td><td>–</td><td>$n_{\text{eff}}\ge\bar\rho\,n$</td><td>$n_{\text{eff}}$ can approach 1</td></tr>
+<tr><td>TAL attention term trains</td><td>CLS’s reading of patches</td><td>each patch’s reading habit</td><td>who the patches read from</td></tr>
+<tr><td>tile-level (1×1) value</td><td>itself</td><td colspan="2">identical for rows and columns (§9)</td></tr>
+<tr><td>cost</td><td>CLS row only</td><td colspan="2">the same 256 patch rows; row sums vs column sums</td></tr>
+</table>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="try">8 · Try it</h2>
+<div id="attnfig" class="card noglos" style="padding:12px 16px"></div>
+<script>
+(function(){
+  const presets={
+    toy1:{A:[[0.20,0.50,0.10,0.10,0.10],[0.30,0.40,0.10,0.10,0.10],[0.60,0.10,0.10,0.10,0.10],[0.10,0.30,0.20,0.30,0.10],[0.50,0.20,0.10,0.10,0.10]],sel:3},
+    toy2:{A:[[0.10,0.025,0.40,0.025,0.025,0.40,0.025],[0.15,0.15,0.35,0,0,0.35,0],[0.15,0,0.15,0,0,0.70,0],[0.15,0,0.35,0.15,0,0.35,0],[0.15,0,0.35,0,0.15,0.35,0],[0.15,0,0.70,0,0,0.15,0],[0.15,0,0.35,0,0,0.35,0.15]],sel:2}
+  };
+  let pre="toy1", mode="row", sel=3;
+  const host=document.getElementById("attnfig");
+  host.innerHTML=`<h4>Rows or columns · which cells does each score read?</h4>
+  <div><div class="seg" data-g="pre" role="group" aria-label="Example"><button data-v="toy1" class="on">Toy 1</button><button data-v="toy2">Toy 2</button></div><div class="seg" data-g="mode" role="group" aria-label="Score"><button data-v="tapfm">TAPFM · CLS row</button><button data-v="row" class="on">Row per patch</button><button data-v="col">Column per patch</button></div></div>
+  <div class="attnwrap"><table class="attn"><thead></thead><tbody></tbody></table><div class="attnside"></div></div>
+  <div class="attnnote">Click a patch (row label or any cell) to see which cells its score uses. Teal = summed; orange = skipped (itself and CLS; in H-Optimus-0 also the 4 registers).</div>`;
+  const thead=host.querySelector("thead"), tbody=host.querySelector("tbody"), side=host.querySelector(".attnside");
+  const f=v=>v.toFixed(3);
+  function scores(A){ const n=A.length-1, r=[], c=[]; for(let p=1;p<=n;p++){ let s=0,t=0; for(let j=1;j<=n;j++){ if(j!==p){ s+=A[p][j]; t+=A[j][p]; } } r.push(s/(n-1)); c.push(t/(n-1)); } return {r,c,n}; }
+  function build(){
+    const A=presets[pre].A, L=["cls"].concat(A.slice(1).map((_,k)=>"p"+(k+1)));
+    thead.innerHTML="<tr><th></th>"+L.map((l,j)=>`<th data-c="${j}">${l}</th>`).join("")+"</tr>";
+    tbody.innerHTML=A.map((r,q)=>`<tr><th class="rh" data-r="${q}">${L[q]}</th>`+r.map((v,j)=>`<td data-r="${q}" data-c="${j}">${v===0?"0":v.toFixed(v*100%1?3:2)}</td>`).join("")+"</tr>").join("");
+  }
+  function draw(){
+    host.querySelectorAll(".seg[data-g=pre] button").forEach(b=>b.classList.toggle("on",b.dataset.v===pre));
+    host.querySelectorAll(".seg[data-g=mode] button").forEach(b=>b.classList.toggle("on",b.dataset.v===mode));
+    const A=presets[pre].A, {r,c,n}=scores(A);
+    host.querySelectorAll("td").forEach(td=>{ const q=+td.dataset.r, j=+td.dataset.c; td.className="";
+      if(mode==="tapfm"){ if(q===0) td.className = j===0?"skip":"use"; }
+      else if(mode==="row"){ if(q===sel) td.className=(j===0||j===sel)?"skip":"use"; }
+      else { if(j===sel) td.className=(q===0||q===sel)?"skip":"use"; } });
+    host.querySelectorAll("th").forEach(th=>th.classList.remove("sel"));
+    if(mode==="row") host.querySelector(`th.rh[data-r="${sel}"]`).classList.add("sel");
+    if(mode==="col") host.querySelector(`thead th[data-c="${sel}"]`).classList.add("sel");
+    if(mode==="tapfm"){
+      let s=0; for(let j=1;j<=n;j++) s+=A[0][j];
+      side.innerHTML=`<b>TAPFM Eq. 1</b>: the CLS row averaged over the ${n} patch columns: one number per tile = <b>${f(s/n)}</b>.<br><br>Per-patch entries of that row (what CLS reads from each patch):<table><tr>${A[0].slice(1).map((v,k)=>`<td>p${k+1}</td>`).join("")}</tr><tr>${A[0].slice(1).map(v=>`<td>${f(v)}</td>`).join("")}</tr></table>`;
+      return;
+    }
+    const S = mode==="row"? r : c, tot=S.reduce((a,b)=>a+b,0), pi=S.map(v=>v/tot), neff=1/pi.reduce((a,b)=>a+b*b,0);
+    const what = mode==="row" ? `row of p${sel}: how much p${sel} reads from the other patches` : `column of p${sel}: how much the other patches read from p${sel}`;
+    side.innerHTML=`<b>${mode==="row"?"Row":"Column"} score</b>, ${what}, ÷ ${n-1}.<table><tr><th></th><th>score</th><th>weight π</th></tr>${S.map((v,k)=>`<tr><td>p${k+1}</td><td>${k+1===sel?`<b>${f(v)}</b>`:f(v)}</td><td>${f(pi[k])}</td></tr>`).join("")}</table><div style="margin-top:6px">tile score (mean) <b>${f(tot/n)}</b> · effective patches n<sub>eff</sub> = <b>${neff.toFixed(2)}</b> of ${n}</div>`;
+  }
+  host.addEventListener("click",e=>{
+    const b=e.target.closest("button");
+    if(b){ const g=b.parentElement.dataset.g; if(g==="pre"){ pre=b.dataset.v; sel=presets[pre].sel; build(); } else { mode=b.dataset.v; } draw(); return; }
+    const cell=e.target.closest("td,th.rh"); if(!cell||mode==="tapfm") return;
+    const k = mode==="col" && cell.dataset.c!==undefined ? +cell.dataset.c : +cell.dataset.r;
+    if(k>=1 && k<presets[pre].A.length){ sel=k; draw(); }
+  });
+  build(); draw();
+})();
+</script>
+<div class="shape">Switch Toy 2 between “Row per patch” and “Column per patch”. The row score gives every patch 0.14 ($n_{\text{eff}}=6$). The column score puts all the weight on $p_2$ and $p_5$ ($n_{\text{eff}}=2$), the same two patches that the CLS row picks out.</div>
+
+<!-- ============================ 9 ============================ -->
+<h2 id="tile">9 · The tile score is the same either way</h2>
+<div class="eq mat"><div class="lab">Identity · counting the same block by rows or by columns</div>
+$$ \xone^{\top}\xr=\xone^{\top}\xc=\frac{\xone^{\top}\xApp\,\xone-\mathrm{tr}\,\xApp}{n-1}\qquad\Longrightarrow\qquad \tilde a=\frac1n\xone^{\top}\xr=\frac1n\xone^{\top}\xc=\frac{\bar\rho}{n-1} $$</div>
+<div class="shape">Both scores add up the same off-diagonal patch-to-patch block, once along rows and once along columns. Their 1×1 average, which is the tile score that goes through TAPFM’s min-max + softmax, is identical: 0.133 in toy 1 and 0.14 in toy 2. <b>The choice changes nothing across tiles.</b> It only decides which cells and patches dominate <i>inside</i> a tile at the 2×2 … 16×16 scales, through $\pi_{i,s}=\mathbf{P}_s\boldsymbol\alpha_i/\mathbf{1}^\top\mathbf{P}_s\boldsymbol\alpha_i$.</div>
+
+<!-- ============================ 10 ============================ -->
+<h2 id="prac">10 · Practical side</h2>
+<ul>
+<li><b>Cost is identical.</b> Both scores need the 256 patch rows of the 24 last-block attention maps; the row score sums along rows and the column score along columns. In code, <code>App.sum(-1) - diag</code> versus <code>App.sum(-2) - diag</code>. The same checkpointing applies (≈147 MB transient per chunk of 24 tiles).</li>
+<li><b>Registers and CLS</b> are excluded both as readers (rows) and as sources (columns), and self-attention is excluded. Heads are averaged; since everything is linear, before or after makes no difference.</li>
+<li><b>The literature agrees.</b> The token-importance methods for ViT pruning listed below measure importance by attention <i>received</i> (columns), not by attention given (rows). EViT ranks tokens by CLS attention $A_{\text{cls},j}$; LTP scores a token by the average attention it receives over all queries and heads; SpAtten accumulates the attention a token receives; ATS weights CLS attention by the value norms. The column score is LTP’s score restricted to patch readers.</li>
+<li><b>Possible refinement</b> (not the default): weight each contribution by the size of what is passed on, $c_j=\frac{1}{n-1}\sum_{q\ne j}\bar A_{q,j}\,\|v_jW_O\|$ (Kobayashi et al., 2020). It needs the value vectors, which the same <code>qkv</code> call already produces.</li>
+<li><b>Check it on real tiles before Stage 0.</b> Run the frozen H-Optimus-0 on about 200 training tiles and compare the row, column and CLS ($\bar A_{\text{cls},j}$) maps:
+  <ul>
+  <li>Do high column scores land on nuclei and tissue structure rather than on background or slide edges?</li>
+  <li>The spread: $n_{\text{eff}}$ and max/mean per tile.</li>
+  <li>The rank correlation between the column score and $\bar A_{\text{cls},\cdot}$; high means it agrees with TAPFM’s own view.</li>
+  <li>Whether a few tokens act as sinks.</li>
+  </ul>
+  If sinks show up, use the CLS-reader version, the value-norm version, or clip each column at a quantile.</li>
+</ul>
+
+<!-- ============================ 11 ============================ -->
+<h2 id="rec">11 · Recommendation</h2>
+<div class="eq mat"><div class="lab">Use this score</div>
+$$ \alpha_{i,j}=\frac{1}{H}\sum_{h=1}^{H}\frac{1}{n-1}\sum_{\substack{q\in\mathcal{P}\\ q\ne j}}A^{h}_{q,j}\qquad\text{(column }j\text{, other patches as readers, self, CLS and registers excluded)} $$</div>
+<ul>
+<li><b>Why.</b> It measures what TAPFM itself calls importance (attention received), generalized from one reader to all patches. It can single out important patches, while the row score provably cannot. Its gradient trains the right thing. It costs the same. And it leaves the tile score, and hence TAPFM’s tile weighting, unchanged.</li>
+<li><b>Keep the row score as an ablation</b> (<code>--patch_score row</code>). It is the literal “replace cls by the patch” reading, and comparing the two on fold 0 settles the question empirically.</li>
+<li><b>What changed in the pipeline.</b> One constant, <code>DEFAULT_PATCH_SCORE = "col"</code> in the spec’s <code>tapfm/msvq.py</code>, decision 2 of the spec, and §2 of <a href="tapfm_msvq_math.html#score"><code>tapfm_msvq_math.html</code></a>. Everything downstream is unchanged: the pyramid, the cell weights, the tile weights and TAL.</li>
+</ul>
+<div class="hint"><b>Adopted on 2026-11-30.</b> The spec and <code>tapfm_msvq_math.html</code> now use the <b>column</b> score as the default, with the row score behind <code>--patch_score row</code>.</div>
+
+<!-- ============================ 12 ============================ -->
+<h2 id="src">12 · Sources</h2>
+<ul class="src">
+<li>TAPFM: Kumar et al., arXiv 2506.05184, §3.2 and Eq. 1; repo code <code>tapfm/training_tapfm.py</code> (<code>get_cls_attention_weights_features</code>).</li>
+<li>EViT: Liang et al., “Not All Patches are What You Need”, ICLR 2022 (tokens ranked by CLS attention).</li>
+<li>LTP: Kim et al., “Learned Token Pruning for Transformers”, KDD 2022 (importance = average attention received).</li>
+<li>SpAtten: Wang, Zhang, Han, HPCA 2021 (cumulative attention received).</li>
+<li>ATS: Fayyaz et al., “Adaptive Token Sampling for Efficient Vision Transformers”, ECCV 2022 (CLS attention × value norms).</li>
+<li>Kobayashi et al., “Attention is Not Only a Weight: Analyzing Transformers with Vector Norms”, EMNLP 2020.</li>
+<li>Darcet et al., “Vision Transformers Need Registers”, ICLR 2024 (attention sinks and registers).</li>
+<li>Pipeline: <code>resources/tapfm_msvq_math.html</code> and <code>TAPFM_MSVQ_SPEC.md</code>.</li>
+</ul>
+
+</main>
+</div>
+<div id="tipbox"></div>
+
+<script>
+/* ---------- symbol dictionary: key -> [name, description, shape (TeX), "in this pipeline" (optional)] ---------- */
+const TIPS = {
+  A:["𝐀 — attention matrix","Row-softmax of 𝐐𝐊ᵀ/√d_h for one head of the last block. Rows = readers (queries), columns = sources (keys/values). Each row sums to 1; columns are free.","T\\times T","261 × 261 for H-Optimus-0 (CLS + 4 registers + 256 patches)"],
+  App:["𝐀̄_pp — patch-to-patch block","Rows and columns of the n patches of the head-averaged matrix (CLS and registers removed).","n\\times n","256 × 256"],
+  Q:["𝐐 — queries","What each token asks for; its row of 𝐀 comes from its query.","T\\times d_h"],
+  K:["𝐊 — keys","What each token offers to be matched against.","T\\times d_h"],
+  Vv:["𝐕 — values","What each token passes on when it is read.","T\\times d_h"],
+  X:["𝐗 — token matrix","Input of the attention layer (after LayerNorm): one row per token.","T\\times D"],
+  O:["𝐎 — attention output","𝐀𝐕: every token’s update is a weighted mix of the values it reads.","T\\times d_h"],
+  r:["𝐫 — row scores","r_p: share of patch p’s attention that goes to the other patches, divided by n − 1.","n\\times1"],
+  c:["𝐜 — column scores","c_j: average share of the other patches’ attention that goes to patch j (attention received).","n\\times1"],
+  pi:["π — pooling weights","Score divided by the sum of scores in the tile: each patch’s share.","n\\times1"],
+  one:["𝟏 — ones","Column of ones: 𝐀𝟏 sums each row, 𝐀ᵀ𝟏 sums each column."]
+};
+const MAC = [["xA","A","\\mathbf{A}"],["xApp","App","\\bar{\\mathbf{A}}_{\\mathrm{pp}}"],["xQ","Q","\\mathbf{Q}"],["xK","K","\\mathbf{K}"],["xVv","Vv","\\mathbf{V}"],
+ ["xX","X","\\mathbf{X}"],["xO","O","\\mathbf{O}"],["xr","r","\\mathbf{r}"],["xc","c","\\mathbf{c}"],["xpi","pi","\\boldsymbol{\\pi}"],["xone","one","\\mathbf{1}"]];
+const macros = {};
+MAC.forEach(([m,k,t]) => macros["\\"+m] = "\\htmlClass{tip tip-"+k+"}{"+t+"}");
+const LET = {
+ A:["A_{q,j} — one attention entry","How much reader q takes from source j (row q, column j). Ā: averaged over heads."],
+ T:["T — tokens per tile","n + 1 for a plain ViT; n + 5 for H-Optimus-0 (4 registers).","\\text{integer}","261"],
+ n:["n — patches per tile","Image tokens of the tile (N in the pipeline page).","\\text{integer}","256"],
+ N:["N — patches (TAPFM’s notation)","Same as n.","\\text{integer}","256"],
+ H:["H — heads","Attention heads of the last block, averaged.","\\text{integer}","24"],
+ h:["h — head index","Which head."],
+ q:["q — reader","Row index: the token whose update is being formed."],
+ j:["j — source","Column index: the token being read."],
+ p:["p — patch","A patch, here as the reader (its row)."],
+ k:["k — register index","One of the 4 register tokens."],
+ r:["r_p — row score","Patch p’s share of attention to the other patches ÷ (n − 1).","\\text{scalar}"],
+ c:["c_j — column score","Average share of the other patches’ attention that goes to patch j.","\\text{scalar}"],
+ g:["g_p — self + global share","Attention patch p gives to itself, CLS and the registers. The row score is (1 − g_p)/(n − 1).","\\text{scalar}"],
+ a:["a_i — tile score","TAPFM Eq. 1 for tile i (1×1 average of the patch scores in the pipeline).","\\text{scalar}"],
+ i:["i — tile index","Which tile."],
+ d:["d_h — head width","Width of one attention head.","","64"],
+ o:["o_q — updated token","Row q of 𝐀𝐕.","d_h\\times1"],
+ v:["v_j — value of token j","What token j passes on when it is read.","d_h\\times1"],
+ W:["W — projection","W_Q, W_K, W_V: learned projections; W_O: output projection.",""],
+ z:["z_i — tile feature","The CLS output of tile i: the vector TAPFM pools."],
+ D:["D — token width","","\\text{integer}","1536"]
+};
+const CS = {
+ in:["∈","‘is an element of’ / ‘has shape’."],
+ sum:["Σ  (sum)","Add the terms for every value of the index.",null,null,1],
+ max:["max","Largest value.",null,null,1],
+ ne:["≠","not equal"],
+ le:["≤","at most"],
+ ge:["≥","at least"],
+ top:["ᵀ  (transpose)","Swap rows and columns."],
+ partial:["∂","Partial derivative."],
+ times:["×","In a shape a×b: a rows, b columns."],
+ Longrightarrow:["⟹","therefore"],
+ rho:["ρ̄ — average patch-to-patch share","1 − mean g_p: on average, the share of a patch’s attention that goes to other patches.","\\text{scalar}"],
+ pi:["π — pooling weight","A patch’s score divided by the tile’s total."]
+};
+const CSLIT = [
+ ["\\mathbb{R}",["ℝ","Real numbers."]],
+ ["\\mathcal{P}",["𝒫 — patch indices","The n image patches (CLS and registers excluded)."]],
+ ["\\mathcal{J}",["𝒥 — column subset","A subset of the columns a row average runs over."]],
+ ["\\bar A",["Ā — head-averaged attention","(1/H) Σ_h A^h."]],
+ ["\\bar\\rho",["ρ̄ — average patch-to-patch share","1 − mean g_p.","\\text{scalar}"]],
+ ["\\tilde a",["ã — tile score","The 1×1 average of the patch scores: identical for rows and columns."]]
+];
+const FN = {
+ softmax:["softmax","Exponentiate and divide by the sum (here: along each row)."],
+ diag:["diag","The diagonal of a matrix, as a vector (self-attention)."],
+ tr:["tr","Trace: sum of the diagonal."]
+};
+const GL = {
+ tapfm:["TAPFM","Task Adaptation of Pathology Foundation Models: CLS-attention MIL + detached dual-loss fine-tuning."],
+ cls:["CLS token","Extra token whose output summarizes the tile; TAPFM’s reader."],
+ register:["Register tokens","4 extra tokens in H-Optimus-0 that absorb global attention; excluded from every score."],
+ hopt:["H-Optimus-0","ViT-g/14, 24 heads, 4 registers, 256 patches per 224-px tile."],
+ tal:["TAL","Task adaptation loss: detached gradients fed back to the ViT."],
+ sink:["Attention sink","A token that many others attend to without carrying content."]
+};
+const TERMS = [["H-Optimus-0","hopt"],["TAPFM’s","tapfm"],["TAPFM","tapfm"],["TAL","tal"],["registers?","register"],["CLS(?: token)?","cls"],["sinks?","sink"]];
+
+/* register everything in TIPS under unique keys */
+Object.entries(LET).forEach(([c,t]) => { if(t) TIPS["L_"+c] = t; });
+Object.entries(CS).forEach(([n,t]) => TIPS["C_"+n] = t);
+CSLIT.forEach(([lit,t],i) => TIPS["CL_"+i] = t);
+Object.entries(FN).forEach(([n,t]) => { if(t) TIPS["F_"+n] = t; });
+Object.entries(GL).forEach(([k,t]) => TIPS["G_"+k] = t);
+
+
+/* ---------------- TeX auto-tagger: wraps every symbol in a tip ---------------- */
+const wrap = (key, inner) => "\\htmlClass{tip tip-"+key+"}{"+inner+"}";
+const macroNames = new Set(Object.keys(macros).map(m => m.slice(1)));
+const RAWARG = new Set(["text","mathrm","begin","end","hat","bar","tilde","operatorname"]);
+function grabScripts(s,i){            // collect following _x / ^x / _{..} raw operands
+  let res=[],j=i;
+  while(j<s.length && (s[j]==="_"||s[j]==="^")){
+    let op=s[j]; j++; while(s[j]===" ") j++;
+    if(s[j]==="{"){ let dep=0,st=j; for(;j<s.length;j++){ if(s[j]==="{")dep++; else if(s[j]==="}"){dep--; if(!dep){j++;break;}} } res.push([op,s.slice(st+1,j-1)]); }
+    else if(s[j]==="\\"){ const m=/^\\([a-zA-Z]+|.)/.exec(s.slice(j)); res.push([op,m[0]]); j+=m[0].length; }
+    else { res.push([op,s[j]]); j++; }
+  }
+  return [res,j];
+}
+const scripts = (arr) => arr.map(([op,b]) => op+"{"+tagTex(b)+"}").join("");
+function tagTex(s){
+  let out="",i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==="\\"){
+      // literal multi-token matches
+      let hit=false;
+      for(let li=0;li<CSLIT.length;li++){
+        const [lit,t,lim]=CSLIT[li];
+        if(s.startsWith(lit,i) && !(/[a-zA-Z]/.test(lit.slice(-1)) && /[a-zA-Z]/.test(s[i+lit.length]||""))){
+          i+=lit.length;
+          if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("CL_"+li, lit+scripts(sc)); }
+          else out+=wrap("CL_"+li, lit);
+          hit=true; break;
+        }
+      }
+      if(hit) continue;
+      const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
+      if(!m){ out+=s.slice(i,i+2); i+=2; continue; }       // \, \; \\ \{ ...
+      const name=m[1]; i+=m[0].length;
+      if(macroNames.has(name)){ out+="\\"+name; continue; }
+      if(name==="mathrm"||name==="operatorname"){
+        if(s[i]==="{"){ const e=s.indexOf("}",i); const word=s.slice(i+1,e); i=e+1;
+          const key=word.replace(/\\/g,"");
+          if(FN[word]) out+=wrap("F_"+key,"\\mathrm{"+word+"}"); else out+="\\mathrm{"+word+"}";
+          continue; }
+      }
+      if(["big","Big","bigg","Bigg","left","right"].includes(name)){
+        out+="\\"+name;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(["frac","tfrac","dfrac"].includes(name)){
+        const ops=[];
+        for(let q=0;q<2;q++){
+          while(s[i]===" ") i++;
+          if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } ops.push(s.slice(st+1,i-1)); }
+          else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); ops.push(mm[0]); i+=mm[0].length; }
+          else { ops.push(s[i]); i++; }
+        }
+        out+="\\"+name+"{"+tagTex(ops[0])+"}{"+tagTex(ops[1])+"}";
+        continue;
+      }
+      if(RAWARG.has(name)){
+        out+="\\"+name;
+        while(s[i]===" "){out+=" ";i++;}
+        if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } out+=s.slice(st,i); }
+        else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(CS[name]){
+        const lim=CS[name][4];
+        if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("C_"+name,"\\"+name+scripts(sc)); }
+        else out+=wrap("C_"+name,"\\"+name);
+        continue;
+      }
+      out+="\\"+name;
+      if(/^[a-zA-Z]/.test(s[i]||"")) {}  // keep spacing semantics
+      continue;
+    }
+    if(ch==="_"||ch==="^"){
+      out+=ch; i++; while(s[i]===" "){i++;}
+      if(s[i]==="{"){ continue; }                      // braced: inner scanned normally
+      if(i<s.length){
+        let tok;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); tok=mm[0]; }
+        else tok=s[i];
+        i+=tok.length; out+="{"+tagTex(tok)+"}";
+      }
+      continue;
+    }
+    if(/[A-Za-z]/.test(ch)){
+      if(TIPS["L_"+ch]) out+=wrap("L_"+ch,ch); else out+=ch;
+      i++; continue;
+    }
+    out+=ch; i++;
+  }
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+function tagMathInDOM(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest("script,style,nav")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.includes("$")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    n.nodeValue=n.nodeValue.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g,(all,disp,inl)=>
+      disp!==undefined?"$$"+tagTex(disp)+"$$":"$"+tagTex(inl)+"$");
+  });
+}
+function tagGlossary(root){
+  const parts=TERMS.map(([re,k],i)=>"(?<g"+i+">"+re+")");
+  const big=new RegExp("(?<![A-Za-z0-9])(?:"+TERMS.map(([re],i)=>"(?<g"+i+">"+re+")").join("|")+")(?![A-Za-z0-9])","g");
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest(".katex,.tip,script,style,nav,h1,h2,h3,.tag,#tipbox,code,.lab,svg,button,.noglos")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const txt=n.nodeValue; big.lastIndex=0; let m,last=0,frag=null;
+    while((m=big.exec(txt))){
+      let gi=-1; for(let i=0;i<TERMS.length;i++){ if(m.groups["g"+i]!==undefined){gi=i;break;} }
+      if(gi<0||!m[0].length) continue;
+      frag=frag||document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const sp=document.createElement("span"); sp.className="tip g tip-G_"+TERMS[gi][1]; sp.textContent=m[0]; frag.appendChild(sp);
+      last=m.index+m[0].length;
+    }
+    if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag,n); }
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const css=document.createElement("style");
+  css.textContent=`
+  .tip{cursor:help;border-bottom:1px dotted color-mix(in srgb,var(--accent) 55%,transparent)}
+  .tip.g{border-bottom:1px dotted var(--vq);}
+  .katex .tip{border-bottom:none}
+  .katex .tip:hover{background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset;border-radius:2px}
+  .tip.g:hover{background:var(--vq-soft);color:var(--vq);outline:none}
+  #tipbox .r{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+  #tipbox .r b{color:#e9a26f}
+  #tipbox{max-width:380px}
+  .legend{font:14px/1.5 system-ui,sans-serif;background:var(--vq-soft);border-left:3px solid var(--vq);padding:10px 14px;border-radius:4px;margin:16px 0}
+  `;
+  document.head.appendChild(css);
+  const lead=document.querySelector(".sub");
+  if(lead){ const d=document.createElement("div"); d.className="legend";
+    d.innerHTML="<b>How to use:</b> move the mouse over (or tap) <u>anything</u>. That includes every symbol inside the equations (<b>𝐀, A_{q,j}, n, T, 𝐫, 𝐜, g_p, ρ̄, π, ᵀ …</b>) and every underlined term in the text (<span class='tip g tip-G_cls'>CLS token</span>, <span class='tip g tip-G_register'>registers</span>, <span class='tip g tip-G_tapfm'>TAPFM</span> …). A popup explains it, shows its <b>shape</b>, and gives the <b>value used in this pipeline</b> where there is one."; lead.after(d); }
+  tagMathInDOM(document.body);
+  renderMathInElement(document.body, {
+    delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],
+    macros, trust:true, strict:false, throwOnError:false
+  });
+  tagGlossary(document.querySelector("main"));
+
+  const box=document.getElementById("tipbox"); let cur=null;
+  function show(el){
+    const key=[...el.classList].find(c=>c.startsWith("tip-"))?.slice(4);
+    const t=TIPS[key]; if(!t) return false;
+    box.innerHTML='<div class="n"></div><div class="d"></div>';
+    box.querySelector(".n").textContent=t[0];
+    box.querySelector(".d").textContent=t[1];
+    if(t[2]){ const s=document.createElement("div"); s.className="dim"; s.innerHTML="shape / size: <span></span>"; box.appendChild(s);
+      try{ katex.render(t[2],s.querySelector("span"),{throwOnError:false}); }catch(_){ s.querySelector("span").textContent=t[2]; } }
+    if(t[3]){ const r=document.createElement("div"); r.className="r"; r.innerHTML="<b>In this pipeline:</b> "; r.appendChild(document.createTextNode(t[3])); box.appendChild(r); }
+    box.classList.add("on");
+    const r=el.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    const x=Math.min(Math.max(8,r.left+r.width/2-bw/2),innerWidth-bw-8);
+    let y=r.top-bh-10; if(y<8) y=r.bottom+10;
+    box.style.left=x+"px"; box.style.top=y+"px"; cur=el; return true;
+  }
+  document.addEventListener("mouseover",e=>{
+    const el=e.target.closest&&e.target.closest(".tip");
+    if(!el){ box.classList.remove("on"); cur=null; return; }
+    if(el!==cur) show(el);
+  });
+  document.addEventListener("click",e=>{ const el=e.target.closest&&e.target.closest(".tip"); if(el) show(el); else box.classList.remove("on"); });
+  document.addEventListener("scroll",()=>box.classList.remove("on"),{passive:true});
+});
+</script>
+</body>
+</html>

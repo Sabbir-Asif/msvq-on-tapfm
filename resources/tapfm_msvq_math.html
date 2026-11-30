@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAPFM-MSVQ Math Walkthrough</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#ffffff; --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd5;
+  --accent:#b4532a; --accent-soft:#f6e6dc; --vq:#1f6f6b; --vq-soft:#dff0ee;
+  --paper:#f1ede4; --code:#f3efe6; --tip-bg:#1d1b18; --tip-ink:#faf8f4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+    --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+    --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Charter","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:0 40px;padding:0 16px}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 0;font:14px/1.4 system-ui,sans-serif}
+nav b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav a{display:block;padding:5px 0 5px 10px;color:var(--muted);text-decoration:none;border-left:2px solid var(--line)}
+nav a:hover{color:var(--accent);border-color:var(--accent)}
+nav a.vq{color:var(--vq);font-weight:600}
+main{padding:36px 0 120px;min-width:0}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:25px;margin:64px 0 6px;padding-top:18px;border-top:1px solid var(--line);letter-spacing:-.005em}
+h3{font-size:18px;margin:30px 0 4px;font-family:system-ui,sans-serif}
+.sub{color:var(--muted);margin:0 0 18px}
+.tag{display:inline-block;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent);vertical-align:middle;margin-left:8px}
+.tag.vq{background:var(--vq-soft);color:var(--vq)}
+p{margin:10px 0}
+.hint{font:14px/1.5 system-ui,sans-serif;background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;margin:16px 0}
+.eq{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 16px;margin:14px 0;position:relative;overflow-x:auto}
+.eq .lab{font:600 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:10px}
+.eq.paper{border-left:4px solid var(--accent)}
+.eq.mat{border-left:4px solid var(--vq);background:var(--panel)}
+.eq.mat .lab{color:var(--vq)}
+.shape{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin:-6px 0 14px 4px}
+.shape .katex{font-size:1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 18px 14px;margin:18px 0}
+.card h4{margin:14px 0 2px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+table{border-collapse:collapse;width:100%;font:14px/1.5 system-ui,sans-serif;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.algo{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin:14px 0;font:14.5px/1.9 "SF Mono",Menlo,monospace}
+.algo .kw{color:var(--accent);font-weight:700}
+.algo .ln{color:var(--muted);display:inline-block;width:24px}
+.algo .katex{font-size:1.02em}
+code{font:13.5px "SF Mono",Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:3px}
+.tip{cursor:help;border-radius:3px;transition:background .12s,color .12s}
+.tip:hover{background:var(--accent-soft);color:var(--accent);outline:1px dashed var(--accent);outline-offset:1px}
+#tipbox{position:fixed;z-index:50;max-width:340px;background:var(--tip-bg);color:var(--tip-ink);padding:10px 13px;border-radius:8px;font:13px/1.45 system-ui,sans-serif;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .1s,transform .1s;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+#tipbox.on{opacity:1;transform:none}
+#tipbox .n{font-weight:700;margin-bottom:3px}
+#tipbox .d{opacity:.88}
+#tipbox .dim{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+#tipbox .dim .katex{font-size:1.05em}
+.big{font:600 15px/1.5 system-ui,sans-serif}
+@media (max-width:860px){.wrap{display:block}nav{position:static;height:auto;padding:16px 0 0}}
+h4.ex{margin:18px 0 6px;font:600 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--vq)}
+ol{padding-left:22px}
+:root[data-theme="dark"]{
+  --bg:#16140f; --panel:#1f1c16; --ink:#ece7dc; --muted:#a39d90; --line:#37332a;
+  --accent:#e58b5c; --accent-soft:#3a251a; --vq:#6cc4be; --vq-soft:#16322f;
+  --paper:#272319; --code:#26231a; --tip-bg:#ece7dc; --tip-ink:#16140f;
+}
+pre.algo{white-space:pre}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+@media (max-width:860px){table{display:block;overflow-x:auto}}
+ul li{margin:6px 0}
+</style>
+<style>
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:6px 0 12px}
+.seg button{font:600 13px system-ui,sans-serif;padding:7px 12px;border:0;border-right:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--vq);color:var(--bg)}
+.attnwrap{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-start}
+table.attn{width:auto;border-collapse:separate;border-spacing:3px;font:13.5px/1 "SF Mono",Menlo,monospace;margin:0;display:table}
+table.attn th,table.attn td{border:0;padding:8px 8px;text-align:center}
+table.attn th{font:600 12px system-ui,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
+table.attn th.rh{text-align:right;cursor:pointer}
+table.attn thead th[data-c]{cursor:pointer}
+table.attn td{background:var(--code);border-radius:4px;cursor:pointer;color:var(--ink)}
+table.attn td.use{background:var(--vq-soft);box-shadow:0 0 0 2px var(--vq) inset;font-weight:700}
+table.attn td.skip{background:var(--accent-soft);color:var(--accent);text-decoration:line-through}
+table.attn th.sel{color:var(--vq)}
+.attnside{font:14px/1.55 system-ui,sans-serif;min-width:230px;flex:1}
+.attnside .sc{display:grid;grid-template-columns:auto auto;gap:2px 16px;margin-top:6px;font-variant-numeric:tabular-nums}
+.attnside .sc b{color:var(--vq)}
+.attnnote{font:13px/1.5 system-ui,sans-serif;color:var(--muted);margin-top:10px}
+.svgscroll{overflow-x:auto}
+.dec td:first-child{white-space:nowrap}
+.src a{color:var(--vq)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#conv">0 · Reading the math</a>
+  <a href="#vit">1 · One ViT: H-Optimus-0</a>
+  <a href="#score" class="vq">2 · Patch attention score</a>
+  <a href="#pyr" class="vq">3 · Score pyramid + tile weights</a>
+  <a href="#enc">4 · MLP encoder</a>
+  <a href="#msvq" class="vq">5 · Multi-scale residual VQ</a>
+  <a href="#cb">6 · The codebook</a>
+  <a href="#st" class="vq">7 · Straight-through gradients</a>
+  <a href="#dec">8 · Decoder + reconstruction</a>
+  <a href="#vqloss">9 · Tokenizer losses</a>
+  <a href="#head" class="vq">10 · Classifier (MSVQ only)</a>
+  <a href="#tal" class="vq">11 · TAL for patches</a>
+  <a href="#train" class="vq">12 · Training: Stage 0 + 1</a>
+  <a href="#inf">13 · Inference</a>
+  <a href="#mem">14 · Memory and time</a>
+  <a href="#dev">15 · Decisions and deviations</a>
+  <a href="#src">16 · Sources</a>
+</nav>
+<main>
+
+<h1>TAPFM + MSVQ: the pipeline, as matrices</h1>
+<p class="sub">The method we are going to build: TAPFM (Kumar et al., arXiv 2506.05184) with PathVQ’s multi-scale vector quantization (Li et al., arXiv 2503.06482, NeurIPS 2025), on one ViT, H-Optimus-0. <b>Hover any symbol</b> to see what it is and its shape.</p>
+
+<div class="hint"><b>The one idea.</b> TAPFM keeps one CLS feature and one attention number per tile and throws the 256 patch tokens away. We keep every patch token. Each patch gets an attention score built on <b>TAPFM’s own notion of importance, attention received</b>: TAPFM asks how much CLS reads from each patch; we ask how much the other patches read from it. The patch tokens are compressed by PathVQ’s multi-scale quantizer into a shared codebook of 8,192 words, at 5 scales from 1×1 to 16×16. The scores are average-pooled to the same 5 scales. The classifier averages the quantized cells of each scale with their scores, then averages the tiles with TAPFM’s tile weights, then applies a linear layer. The ViT is still fine-tuned with TAPFM’s detached-gradient trick. The only change is that it now gets back one gradient per patch token and one per patch score.</div>
+<div class="hint" style="background:var(--vq-soft);border-color:var(--vq)"><b>Decisions this page implements</b> (agreed before writing it):
+<table style="margin:6px 0 0">
+<tr><th>Topic</th><th>Decision</th></tr>
+<tr><td>ViT</td><td>H-Optimus-0 only (TAPFM’s best; the only one this project can download). 16×16 patch grid → scales 1, 2, 4, 8, 16</td></tr>
+<tr><td>Patch score</td><td>Attention received: patch $p$’s column of the last-block attention, over the other patches’ rows (skip itself, CLS and registers), head-averaged. TAPFM’s importance $\xAb_{\text{cls},p}$ with every other patch as a reader (§2). Changed from the row reading on 2026-11-30, after <a href="patch_attention_score.html">the score analysis</a>; the row reading stays as an ablation</td></tr>
+<tr><td>Multi-scale scores</td><td>Average-pooled exactly like the features. The 1×1 cell is the tile score (§3)</td></tr>
+<tr><td>Where scores multiply</td><td>After quantization, as pooling weights</td></tr>
+<tr><td>Classifier input</td><td>MSVQ patch branch only (no CLS feature)</td></tr>
+<tr><td>Tokenizer pretraining</td><td>Stage 0, per cross-validation fold, on that fold’s training slides only, ViT frozen</td></tr>
+<tr><td>Tokenizer during TAPFM</td><td>Keeps training on reconstruction + VQ losses (never on the classification loss)</td></tr>
+</table></div>
+
+<!-- ============================ 0 ============================ -->
+<h2 id="conv">0 · How to read this page</h2>
+<p><span class="tag">Paper</span> orange-bar boxes copy an equation as it is printed in a source (TAPFM, PathVQ, BEiT v2, VAR). <span class="tag vq">Matrix</span> teal-bar boxes are <b>what we implement</b>, written as matrix algebra with shapes. Section tags say where each step comes from: a paper, or <b>ours</b> when no source defines it.</p>
+<p><b>Row convention.</b> Tokens, patches and grid cells are rows. $\xH_i\in\mathbb{R}^{N\times D}$ is the patch-token matrix of tile $i$, and its row $p$ is patch $p$. Vectors are columns. Index letters: $i$ tile, $p,j,q$ patch or token, $s$ scale, $c$ cell, $h$ head.</p>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th>Value here</th></tr>
+<tr><td>$K$</td><td>tiles sampled from one slide for one training step</td><td>48 (fits the 16 GB A4000; TAPFM paper: 75); up to 512 at inference</td></tr>
+<tr><td>$T$</td><td>tokens per tile: CLS + 4 registers + patches</td><td>261</td></tr>
+<tr><td>$N$, $G$</td><td>patches per tile, on a $G\times G$ grid</td><td>256 on 16×16 (224 px / 14 px)</td></tr>
+<tr><td>$D$, $H$</td><td>ViT token width, attention heads (64 dims each)</td><td>1536, 24</td></tr>
+<tr><td>$d$, $C$</td><td>code width, codebook size</td><td>16, 8192</td></tr>
+<tr><td>$S$, $g_s$, $m_s$</td><td>scales, grid side at scale $s$, cells at scale $s$</td><td>5; 1, 2, 4, 8, 16; 1, 4, 16, 64, 256 (341 cells per tile)</td></tr>
+<tr><td>$E$</td><td>width of the cell embedding $\psi$</td><td>256 → tile descriptor of $SE=1280$ numbers</td></tr>
+<tr><td>$J$</td><td>labels predicted together</td><td>1 (FGFR3) or 2 (PIK3CA + FGFR3)</td></tr>
+<tr><td>$\tau,\ \lambda,\ \beta,\ \rho$</td><td>tile temperature, TAL attention weight, commitment weight, φ mix ratio</td><td>0.1 (repo; paper 1), 1, 0.25, 0.5</td></tr>
+</table>
+<div class="hint"><b>Reused letters.</b> $H$ is the number of heads, while bold $\xH$ is the patch-token matrix. $C$ is the codebook size, while bold $\xC_s$ holds the chosen code vectors. PathVQ uses $K$ for the number of scales; here $K$ is tiles (TAPFM) and $S$ is scales. PathVQ’s Algorithm 1 calls the codebook $Z$; here it is $\xV$, and $Z$ is TAPFM’s bag vector.</div>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="vit">1 · One ViT: H-Optimus-0 <span class="tag">TAPFM §4</span></h2>
+<p>TAPFM evaluates three ViTs: UNI (ViT-L/16, $D=1024$), GigaPath (ViT-g/16, $D=1536$) and H-Optimus-0 (ViT-g/14, $D=1536$, 4 registers). H-Optimus-0 is the best of the three in the paper’s tables, and it is the only one this project’s Hugging Face account can download. We use it alone.</p>
+<div class="eq mat"><div class="lab">Matrix · one tile through the ViT</div>
+$$ \mathbf{T}^{(0)}=\begin{bmatrix}c_{\text{cls}}\\ r_1\\ \vdots\\ r_4\\ p_1W_e\\ \vdots\\ p_{256}W_e\end{bmatrix}+E_{\text{pos}}\in\mathbb{R}^{T\times D},\qquad \mathbf{T}^{(40)}=\mathrm{Block}_{40}\circ\cdots\circ\mathrm{Block}_1\big(\mathbf{T}^{(0)}\big) $$
+$$ \xH_i=\Big[\mathrm{LN}\big(\mathbf{T}^{(40)}\big)\Big]_{\text{rows }6\ldots261}\in\mathbb{R}^{N\times D},\qquad \xA^h=\mathrm{softmax}_{\text{row}}\!\Big(\frac{\xQ^h\xK^{h\top}}{\sqrt{64}}\Big)\in\mathbb{R}^{T\times T},\ \ h=1,\dots,H $$</div>
+<div class="shape">From the <b>last</b> block we read two things per tile. The first is the patch tokens $\xH_i$: the 256 patch rows after the final LayerNorm, the same tokens PathVQ calls ST. The second is the 24 attention matrices $\xA^h$, computed from that block’s input ($\xQ^h,\xK^h$ come from $\mathrm{LN}(\mathbf{T}^{(39)})$). Patch $p$ sits at grid row $\lfloor (p-1)/16\rfloor$, column $(p-1)\bmod 16$ (row-major, as timm flattens). For a bag of $K=48$ tiles, $\xH$ is $48\times256\times1536$, which is 36 MB in fp16. The CLS row $z_i$ is not used by the classifier. It only appears as the Stage-0 alignment target (§12).</div>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="score">2 · Patch attention score <span class="tag vq">core</span> <span class="tag">TAPFM Eq. 1, per patch</span></h2>
+<p><b>Rows and columns.</b> In $\xA^h$, <b>row $q$</b> is the token doing the reading: it says how token $q$ splits its attention over all 261 tokens, and it sums to 1. Entry $(q,j)$ is how much token $q$ reads from token $j$. TAPFM’s Eq. 1 reads one row, the CLS row, across the patch columns:</p>
+<div class="eq paper"><div class="lab">Paper · TAPFM Eq. 1 (one number per tile)</div>
+$$ a_i=\frac{1}{H}\sum_{h=1}^{H}\frac{1}{N}\sum_{j=1}^{N}\xA^h_{\text{cls},j} $$</div>
+<p>The subscript $\text{cls},j$ is row cls, column $j$, and the sum runs along the row. Each entry $\xA^h_{\text{cls},j}$ is how much CLS reads from patch $j$, and TAPFM §3.2 calls it the importance of patch $j$: “The CLS token attends to all other tokens, to compute attention weights that indicate the importance of each token for the feature representation.” That entry belongs to <b>column $j$</b>. For one score per <b>patch</b> we keep this importance, attention received, and let every other patch be a reader, not only CLS. Patch $p$’s score is its column, averaged over the other patches’ rows ($q\ne p$):</p>
+<div class="eq mat"><div class="lab">Matrix · our patch score (one number per patch)</div>
+$$ \alpha_{i,p}=\frac{1}{H}\sum_{h=1}^{H}\frac{1}{N-1}\sum_{\substack{q=1\\ q\ne p}}^{N}\xA^h_{q,p}\qquad(q\text{ runs over patches only}) $$
+$$ \xAb=\frac1H\sum_{h=1}^{H}\xA^h,\qquad \xApp=\big[\xAb\big]_{\text{patch rows, patch columns}}\in\mathbb{R}^{N\times N},\qquad \xal_i=\frac{1}{N-1}\Big(\xApp^{\top}\xone_N-\mathrm{diag}\big(\xApp\big)\Big)\in\mathbb{R}^{N} $$</div>
+<div class="eq mat"><div class="lab">Matrix · what the number is</div>
+$$ 0\le\alpha_{i,p}\le1,\qquad \frac1N\,\xone^{\top}\xal_i=\frac{\xone^{\top}\xApp\,\xone-\mathrm{tr}\,\xApp}{N(N-1)}\le\frac{1}{N-1} $$
+$$ \text{CLS as the only reader:}\qquad \alpha_{i,p}\ \longrightarrow\ \xAb_{\text{cls},p},\qquad \frac1N\sum_{p=1}^{N}\xAb_{\text{cls},p}=\tilde a^{\,\text{TAPFM}}_i\quad(\text{TAPFM Eq. 1}) $$</div>
+<div class="shape">So $\alpha_{i,p}$ is <b>the average share of the other patches’ attention that comes from patch $p$</b>. It says how much the tile’s other patch tokens, the tokens we quantize and pool, are built from patch $p$. CLS, the 4 registers and $p$ itself are left out as readers; a patch reading itself says nothing about its influence on the others. The softmax still runs over all 261 tokens, and nothing is renormalized. Rows are normalized but columns are not, so the scores can single out a few patches: a patch that every other patch reads scores close to 1, and a patch nobody reads scores 0. The tile average is at most $1/(N-1)$, and it equals the row reading’s average (below); §3 uses it as the tile score. In training, $\partial\alpha_{i,p}/\partial\xAb_{q,p}=1/(N-1)$ for every other patch $q$, so TAL’s attention term (§11) changes how much the other patches read from patch $p$. It is the patch-level version of TAPFM training where CLS looks. The full argument, with a second toy example, is in <a href="patch_attention_score.html">patch_attention_score.html</a>.</div>
+<div class="hint"><b>Attention sinks.</b> In ViTs without registers, a few low-information background tokens become sinks that every token reads (Darcet et al., 2024), and they would get high column scores. H-Optimus-0 has 4 registers that take over that role, and they are never scored. A check on real tiles is still worth doing; the analysis page lists what to look at (its §10).</div>
+
+<h4 class="ex">Worked example: CLS + 4 patches, 1 head, no registers</h4>
+<div class="card">
+<p>Rows are readers, columns are the tokens being read, and every row sums to 1. The widget below shows the same matrix with labels.</p>
+$$ \xA=\begin{bmatrix}0.20&\mathbf{0.50}&0.10&0.10&0.10\\0.30&0.40&0.10&0.10&0.10\\0.60&0.10&0.10&0.10&0.10\\0.10&0.30&0.20&0.30&0.10\\0.50&0.20&0.10&0.10&0.10\end{bmatrix}\qquad\text{rows and columns ordered cls},\ p_1,\ p_2,\ p_3,\ p_4 $$
+$$ \text{TAPFM: } a=\tfrac14(0.50+0.10+0.10+0.10)=0.200 $$
+$$ \text{ours: } \alpha_{p_1}=\tfrac13(0.10+0.30+0.20)=0.200\qquad(\text{column }p_1,\ \text{rows }p_2,\ p_3,\ p_4) $$
+$$ \xal=(0.200,\ 0.133,\ 0.100,\ 0.100),\qquad \tfrac14\xone^\top\xal=0.133 $$
+<p>In total, the other patches give $p_1$ 0.60 of their attention, $p_2$ 0.40, and $p_3$ and $p_4$ 0.30 each, so $p_1$ scores highest. CLS agrees: its largest entry, 0.50, is on $p_1$.</p>
+</div>
+
+<div id="attnfig" class="card noglos" style="padding:12px 16px"></div>
+<script>
+(function(){
+  const A=[[0.20,0.50,0.10,0.10,0.10],[0.30,0.40,0.10,0.10,0.10],[0.60,0.10,0.10,0.10,0.10],[0.10,0.30,0.20,0.30,0.10],[0.50,0.20,0.10,0.10,0.10]];
+  const L=["cls","p1","p2","p3","p4"], N=4;
+  const rowS=[], colS=[];
+  for(let p=1;p<=N;p++){ let s=0,t=0; for(let j=1;j<=N;j++){ if(j!==p){ s+=A[p][j]; t+=A[j][p]; } } rowS.push(s/(N-1)); colS.push(t/(N-1)); }
+  const host=document.getElementById("attnfig");
+  host.innerHTML=`<h4>Try it · which cells does each score read?</h4>
+  <div class="seg" role="group" aria-label="Score definition">
+    <button data-m="tapfm">TAPFM · CLS row</button><button data-m="col" class="on">Ours · patch column</button><button data-m="row">Row variant</button>
+  </div>
+  <div class="attnwrap"><table class="attn"><thead></thead><tbody></tbody></table><div class="attnside"></div></div>
+  <div class="attnnote">Click a patch (its row or column label, or any cell) to see its score. Teal cells are summed. Orange cells are skipped: the patch itself, CLS and (in H-Optimus-0) the registers.</div>`;
+  const thead=host.querySelector("thead"), tbody=host.querySelector("tbody"), side=host.querySelector(".attnside");
+  thead.innerHTML="<tr><th></th>"+L.map((l,j)=>`<th data-c="${j}">${l}</th>`).join("")+"</tr>";
+  tbody.innerHTML=A.map((r,q)=>`<tr><th class="rh" data-r="${q}">${L[q]}</th>`+r.map((v,j)=>`<td data-r="${q}" data-c="${j}">${v.toFixed(2)}</td>`).join("")+"</tr>").join("");
+  let mode="col", sel=1;
+  function draw(){
+    host.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));
+    host.querySelectorAll("td").forEach(td=>{
+      const q=+td.dataset.r, j=+td.dataset.c; td.className="";
+      if(mode==="tapfm"){ if(q===0) td.className = j===0 ? "skip" : "use"; }
+      else if(mode==="row"){ if(q===sel) td.className = (j===0||j===sel) ? "skip" : "use"; }
+      else { if(j===sel) td.className = (q===0||q===sel) ? "skip" : "use"; }
+    });
+    host.querySelectorAll("th").forEach(th=>th.classList.remove("sel"));
+    if(mode==="row") host.querySelector(`th.rh[data-r="${sel}"]`).classList.add("sel");
+    if(mode==="col") host.querySelector(`thead th[data-c="${sel}"]`).classList.add("sel");
+    const f=v=>v.toFixed(3);
+    if(mode==="tapfm"){
+      side.innerHTML=`<b>TAPFM Eq. 1</b>: the CLS row, averaged over the 4 patch columns.<br>One number for the whole tile:<div class="sc"><span>tile score</span><b>${f((0.5+0.1+0.1+0.1)/4)}</b></div><div style="margin-top:8px;color:var(--muted)">It says how much CLS reads from the patches, not which patch matters.</div>`;
+    } else {
+      const S = mode==="row" ? rowS : colS;
+      const what = mode==="row" ? `row of ${L[sel]}: how much ${L[sel]} reads from the other patches` : `column of ${L[sel]}: how much the other patches read from ${L[sel]}`;
+      side.innerHTML=`<b>${mode==="col"?"Ours":"Row variant"}</b>: ${what}, divided by 3.<div class="sc">${S.map((v,k)=>`<span>${L[k+1]}</span>${k+1===sel?`<b>${f(v)}</b>`:`<span>${f(v)}</span>`}`).join("")}<span>1×1 (tile)</span><span>${f(S.reduce((a,b)=>a+b,0)/N)}</span></div><div style="margin-top:8px;color:var(--muted)">The 1×1 average is 0.133 for both definitions (§3).</div>`;
+    }
+  }
+  host.addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(b){ mode=b.dataset.m; if(mode==="col"&&sel===3) sel=1; if(mode==="row"&&sel===1) sel=3; draw(); return; }
+    const c=e.target.closest("td,th.rh,thead th[data-c]"); if(!c||mode==="tapfm") return;
+    const r=c.dataset.r, cc=c.dataset.c;
+    const k = mode==="col" ? (cc!==undefined ? +cc : +r) : (r!==undefined ? +r : +cc);
+    if(k>=1&&k<=N){ sel=k; draw(); }
+  });
+  draw();
+})();
+</script>
+
+<h3>The row variant (ablation flag only)</h3>
+<div class="eq mat"><div class="lab">Matrix · row reading (“replace cls by the patch”)</div>
+$$ \alpha^{\text{row}}_{i,p}=\frac{1}{H}\sum_{h=1}^{H}\frac{1}{N-1}\sum_{\substack{j=1\\ j\ne p}}^{N}\xA^h_{p,j},\qquad \xal^{\text{row}}_i=\frac{1}{N-1}\Big(\xApp\,\xone_N-\mathrm{diag}\big(\xApp\big)\Big),\qquad \xone^\top\xal^{\text{row}}_i=\xone^\top\xal_i=\frac{\xone^\top\xApp\,\xone-\mathrm{tr}\,\xApp}{N-1} $$
+$$ \sum_{j=1}^{T}\xAb_{p,j}=1\ \ \Longrightarrow\ \ \alpha^{\text{row}}_{i,p}=\frac{1}{N-1}\Big(1-\xAb_{p,p}-\xAb_{p,\text{cls}}-\sum_{r=1}^{4}\xAb_{p,\text{reg}_r}\Big)\le\frac{1}{N-1} $$</div>
+<div class="shape">This is the literal reading of Eq. 1 with cls replaced by $p$: patch $p$’s own row, over the other patch columns, so it says how much $p$ <i>reads</i> from the other patches. Every row sums to 1, so the score only depends on how much $p$ gives to itself, CLS and the registers. It cannot see <i>which</i> patches $p$ reads, and it is capped at $1/(N-1)$, so pooling with it stays close to a plain mean (analysis §5). In the example it is $(0.100,\ 0.100,\ 0.200,\ 0.133)$: $p_3$ scores highest because it reads the most, while $p_1$, the patch the others read, ties for the lowest score. Both readings add up the same off-diagonal block, so their 1×1 average, the tile score, is identical (0.133 here). The flag <code>--patch_score row</code> keeps this variant for comparison. The default is the column score above.</div>
+<div class="shape"><b>Cost.</b> The CLS-only score needs one row of each attention map. The patch score needs all 256 patch rows, whichever way they are summed (along columns by default, along rows for the variant): $24\times256\times261$ numbers per tile, about 147 MB per chunk of 24 tiles in fp32. It is computed inside a non-reentrant checkpoint, so the maps are recomputed in the backward pass instead of being stored.</div>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="pyr">3 · Score pyramid and tile weights <span class="tag vq">core</span> <span class="tag">ours + TAPFM Alg. 1 line 12</span></h2>
+<p>MSVQ average-pools the features to five grids (§5). The scores are average-pooled with the <b>same</b> matrices. A cell’s score is the average score of its patches:</p>
+<div class="eq mat"><div class="lab">Matrix · pooling matrices of the 16×16 grid</div>
+$$ \xP^{1\text{D}}_s=\frac{1}{b_s}\big(\xI_{g_s}\otimes\xone_{b_s}^{\top}\big)\in\mathbb{R}^{g_s\times16},\qquad b_s=\frac{16}{g_s}\in\{16,8,4,2,1\},\qquad \xP_s=\xP^{1\text{D}}_s\otimes\xP^{1\text{D}}_s\in\mathbb{R}^{m_s\times N} $$
+$$ \xal_{i,s}=\xP_s\,\xal_i\in\mathbb{R}^{m_s},\qquad \xpi_{i,s}=\frac{\xal_{i,s}}{\xone^{\top}\xal_{i,s}}\in\mathbb{R}^{m_s},\qquad \tilde a_i=\alpha_{i,1}=\frac1N\,\xone^{\top}\xal_i $$
+$$ \xa=\mathrm{softmax}\Big(\frac{\mathrm{minmax}(\tilde{\mathbf a})}{\tau}\Big)\in\mathbb{R}^{K}\qquad(\text{TAPFM, across the }K\text{ tiles of the bag}) $$</div>
+<div class="shape">Rows of $\xP_s$ sum to 1. Every cell at scale $s$ holds the same number of patches ($b_s^2$), so $\pi_{i,s,c}=\sum_{p\in c}\alpha_{i,p}\big/\sum_{p}\alpha_{i,p}$, <b>the cell’s share of the tile’s total score</b>. Within a tile, each cell is multiplied by its score and the weights are normalized to sum to 1. At 1×1 there is one cell, so $\pi_{i,1}=1$, and its score is the tile score $\tilde a_i$. Across tiles, the tile scores go through TAPFM’s min-max + softmax, unchanged.</div>
+
+<h4 class="ex">Worked example: a 4×4 toy grid, scales 1×1, 2×2, 4×4</h4>
+<div class="card">
+<p>Raw patch scores, a toy version of the real ones (their tile average is at most $1/255$). A common factor cancels in every normalization below:</p>
+$$ \xal=\begin{bmatrix}0.10&0.10&0.30&0.50\\0.10&0.10&0.40&0.60\\0.20&0.20&0.10&0.10\\0.20&0.20&0.10&0.10\end{bmatrix}\quad\Rightarrow\quad \tilde a=\tfrac{3.40}{16}=0.2125,\qquad \xal_{2}=\begin{bmatrix}0.10&0.45\\0.20&0.10\end{bmatrix},\qquad \xpi_{2}=\begin{bmatrix}0.1176&0.5294\\0.2353&0.1176\end{bmatrix} $$
+<p>At 4×4, $\xpi_{4}=\xal/3.40$: the 0.60 patch gets 0.1765 and the 0.10 patches get 0.0294 each. The top-right quarter carries 53% of the tile’s weight at 2×2.</p>
+<p>Three tiles with scores $\tilde{\mathbf a}=(0.2125,\ 0.1500,\ 0.1800)$ give min-max $(1,\ 0,\ 0.48)$:</p>
+$$ \tau=0.1:\ \xa=(0.9945,\ 0.0000,\ 0.0055),\qquad \tau=1:\ \xa=(0.5096,\ 0.1875,\ 0.3030) $$
+</div>
+<div class="hint"><b>Temperature.</b> The repo divides by $\tau=0.1$, so the largest-to-smallest tile-weight ratio can reach $e^{10}\approx22{,}026$. In practice that is almost hard selection, as the example shows. The TAPFM paper uses $\tau=1$, where the ratio is at most $e\approx2.72$. We keep the repo’s 0.1 as the default, so results stay comparable with the existing TAPFM runs, and expose <code>--tau</code>.</div>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="enc">4 · MLP encoder <span class="tag">PathVQ Eq. 1, App. A.3</span> <span class="tag">BEiT v2</span></h2>
+<div class="eq paper"><div class="lab">Paper · PathVQ Eq. 1</div>
+$$ [e_1,e_2,\dots,e_n]=\mathrm{Enc}([h_1,h_2,\dots,h_n]) $$</div>
+<div class="eq mat"><div class="lab">Matrix · per tile, every patch row at once</div>
+$$ \xF_i=\tanh\big(\xH_i W_1+\xone b_1^{\top}\big)\,W_2+\xone b_2^{\top}\in\mathbb{R}^{N\times d},\qquad W_1\in\mathbb{R}^{D\times D},\ \ W_2\in\mathbb{R}^{D\times d} $$</div>
+<div class="shape">$(256\times1536)\to(256\times1536)\to(256\times16)$: each patch is cut from 1536 to 16 numbers (96× smaller). PathVQ only says “two linear layers with a tanh in between”. The hidden width $D$ comes from BEiT v2, whose identical <code>encode_task_layer</code> keeps the input width. That is 2,385,424 parameters. The encoder runs in fp32, as BEiT v2 runs it with autocast off. For the next step, $\xF_i$ is viewed as a 16×16 grid with 16 channels.</div>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="msvq">5 · Multi-scale residual VQ <span class="tag vq">core</span> <span class="tag">PathVQ Alg. 1</span> <span class="tag">VAR</span></h2>
+<div class="eq paper"><div class="lab">Paper · PathVQ Algorithm 1 (arXiv v1)</div>
+<div class="algo" style="margin:6px 0 10px">
+<span class="ln">1</span>$f=\mathrm{Enc}(ST),\ \ R=[\,]$<br>
+<span class="ln">2</span><span class="kw">for</span> $k=1,\dots,K$ <span class="kw">do</span><br>
+<span class="ln">3</span>&nbsp;&nbsp;$r_k=Q(\mathrm{interpolate}(f,H_k,W_k))$<br>
+<span class="ln">4</span>&nbsp;&nbsp;$R=\mathrm{queue\_push}(R,r_k)$<br>
+<span class="ln">5</span>&nbsp;&nbsp;$z_k=\mathrm{lookup}(Z,r_k)$<br>
+<span class="ln">6</span>&nbsp;&nbsp;$z_k=\mathrm{interpolate}(z_k,H_k,W_k)$<br>
+<span class="ln">7</span>&nbsp;&nbsp;$f=f-\phi_k(z_k)$ &nbsp;<span style="color:var(--muted)">(NeurIPS 2025 version: $f\leftarrow f-z_k$)</span>
+</div></div>
+<p>Line 6 is a typo: $z_k$ already has size $(H_k,W_k)$. It must be interpolated to the <b>full</b> grid before line 7, as in VAR, where this algorithm comes from. Written out with matrices for one tile (scale $s$, and $\mathrm{sg}$ = stop-gradient):</p>
+<table>
+<tr><th>Step</th><th>Matrix form</th><th>Shape</th><th>What happens</th></tr>
+<tr><td>start</td><td>$\xR_{i,1}=\mathrm{sg}(\xF_i)$, $\ \xFh^{(\le0)}_i=\mathbf{0}$</td><td>256×16</td><td>nothing explained yet</td></tr>
+<tr><td>pool</td><td>$\xX_{i,s}=\xP_s\,\xR_{i,s}$</td><td>$m_s$×16</td><td>area-average the residual over each cell</td></tr>
+<tr><td>look up</td><td>$r_{i,s,c}=\mathrm{argmax}_j\,\big\langle\ell_2(\xX_{i,s,c}),\ell_2(v_j)\big\rangle$</td><td>$m_s$ integers</td><td>nearest word by cosine (PathVQ Eq. 2)</td></tr>
+<tr><td>fetch</td><td>$\xC_{i,s}=\xPi_{i,s}\,\xV$</td><td>$m_s$×16</td><td>the chosen words, <b>raw</b> (not normalized)</td></tr>
+<tr><td>expand</td><td>$\xDel_{i,s}=\phi_s\big(\xU_s\,\xC_{i,s}\big)$</td><td>256×16</td><td>bicubic up to 16×16, then the learnable $\phi_s$</td></tr>
+<tr><td>add</td><td>$\xFh^{(\le s)}_i=\xFh^{(\le s-1)}_i+\xDel_{i,s}$</td><td>256×16</td><td>quantized approximation using scales $1..s$</td></tr>
+<tr><td>subtract</td><td>$\xR_{i,s+1}=\xR_{i,s}-\mathrm{sg}\big(\xDel_{i,s}\big)$</td><td>256×16</td><td>what is still unexplained</td></tr>
+</table>
+<div class="eq mat"><div class="lab">Matrix · after the 5 scales</div>
+$$ \xFh^{(\le S)}_i=\sum_{s=1}^{S}\phi_s\big(\xU_s\xPi_{i,s}\xV\big),\qquad \mathrm{sg}(\xF_i)=\xFh^{(\le S)}_i+\xR_{i,S+1}\quad(\text{exact at every step}) $$
+$$ \mathbf{r}_{i,s}=\mathrm{argmax}_{\text{row}}\big(\bar{\xX}_{i,s}\,\bar{\xV}^{\top}\big),\qquad \bar{\xX},\bar{\xV}:\ \text{rows divided by their length};\ \ \bar{\xX}_{i,s}\bar{\xV}^{\top}\in\mathbb{R}^{m_s\times C} $$</div>
+<div class="shape">One tile becomes $1+4+16+64+256=341$ codebook indices. At 13 bits each that is about 554 bytes, against 786 KB for $\xH_i$ in fp16. The residual loop runs on $\mathrm{sg}(\xF)$, exactly as VAR runs it on <code>f_no_grad</code>. Choosing codes and subtracting them never sends gradient to the encoder. Gradient reaches the encoder only through the straight-through copy (§7) and the commitment term (§9).</div>
+
+<h3>Down- and up-sampling are fixed matrices</h3>
+<div class="eq mat"><div class="lab">Matrix · the 16×16 grid</div>
+$$ \xU_s=\xU^{1\text{D}}_s\otimes\xU^{1\text{D}}_s\in\mathbb{R}^{N\times m_s},\qquad \xU^{1\text{D}}_1=\xone_{16},\quad \xU^{1\text{D}}_S=\xI_{16},\qquad \xP_S=\xU_S=\xI_N $$
+$$ \text{bicubic (PyTorch, }A=-0.75\text{), toy }2\to4:\quad \xU^{1\text{D}}=\begin{bmatrix}1.1055&-0.1055\\0.7734&0.2266\\0.2266&0.7734\\-0.1055&1.1055\end{bmatrix} $$</div>
+<div class="shape">Pooling is exact block averaging, because 16 divides evenly into 1, 2, 4, 8 and 16. PathVQ’s 14×14 grid had to split patches at its 4×4 scale. Up-sampling uses bicubic interpolation, as VAR does. Its rows sum to 1, but entries can be negative or above 1, because bicubic overshoots slightly at the borders. For the real 2→16 matrix the first rows are $(1.1038,-0.1038)$, $(1.1108,-0.1108)$, … and the middle rows $(0.5702,0.4298)$. A block copy would instead be $\xU_s=b_s^2\,\xP_s^{\top}$.</div>
+
+<h3>The learnable matrix in the residual step: $\phi_s$</h3>
+<p>PathVQ subtracts $\phi_k(z_k)$ but never defines $\phi_k$. VAR’s code (<code>models/quant.py</code>, class <code>Phi</code>) defines it as a 3×3 convolution blended with the identity:</p>
+<div class="eq paper"><div class="lab">Paper · VAR code, <code>Phi.forward</code></div>
+$$ \phi(h)=(1-\rho)\,h+\rho\,\mathrm{Conv}_{3\times3}(h),\qquad \rho=0.5,\ \ d\to d\text{ channels, padding }1 $$</div>
+<div class="eq mat"><div class="lab">Matrix · im2col form, one per scale</div>
+$$ \phi_s(\mathbf{M})=\tfrac12\,\mathbf{M}+\tfrac12\Big(\mathrm{Unfold}(\mathbf{M})\,\xWphi^{(s)}+\xone\,b_{\phi,s}^{\top}\Big),\qquad \mathrm{Unfold}(\mathbf{M})\in\mathbb{R}^{N\times9d},\quad \xWphi^{(s)}\in\mathbb{R}^{9d\times d}=\mathbb{R}^{144\times16} $$
+$$ \text{initialisation: }\ \xWphi^{(s)}=e_5\otimes\xI_d\ \ (\text{centre tap}=\xI,\ \text{other 8 taps}=\mathbf{0}),\quad b_{\phi,s}=\mathbf{0}\ \ \Longrightarrow\ \ \phi_s=\text{identity at the start} $$</div>
+<div class="shape">Each row of $\mathrm{Unfold}(\mathbf{M})$ holds the 3×3 neighbourhood of one patch: 9 positions × 16 channels = 144 numbers, zero-padded at the tile border. There is one $\phi_s$ per scale (VAR shares 4 of them over its 10 scales), with 2,320 parameters each. Why it is there: (1) the up-sampled code is blocky at coarse scales, and the 3×3 mix smooths cell borders; (2) one codebook serves all five scales, and $\phi_s$ can rescale the shared words for its own scale. Identity initialisation is our choice: the start is then plain residual quantization (RQ-VAE), which is stable. The NeurIPS camera-ready version of PathVQ dropped $\phi$ entirely ($f\leftarrow f-z_k$), so <code>--phi none</code> reproduces that.</div>
+
+<h4 class="ex">Worked example: a 2×2 tile, $d=2$, two scales (1×1, 2×2), $C=6$, $\phi=$ identity</h4>
+<div class="card">
+<p>Codebook (raw words, different lengths) and encoder output, rows $p_1..p_4$:</p>
+$$ \xV=\begin{bmatrix}1.0&0.0\\0.0&0.8\\0.6&0.6\\0.4&-0.2\\-0.3&0.2\\-0.6&-0.6\end{bmatrix},\qquad \xF=\begin{bmatrix}0.9&0.5\\1.1&0.3\\0.2&0.9\\0.4&0.7\end{bmatrix} $$
+<p><b>Scale 1 (1×1).</b> Pool, look up by cosine, expand. Bicubic from 1×1 is a plain copy:</p>
+$$ \xX_1=\tfrac14\xone^{\top}\xF=(0.65,\ 0.60),\quad \cos(\xX_1,\xV)=(0.735,\ 0.678,\ \mathbf{0.999},\ 0.354,\ -0.235,\ -0.999)\ \Rightarrow\ r_1=3,\quad \xDel_1=\xone\,(0.6,\ 0.6) $$
+$$ \xR_2=\xF-\xDel_1=\begin{bmatrix}0.3&-0.1\\0.5&-0.3\\-0.4&0.3\\-0.2&0.1\end{bmatrix} $$
+<p><b>Scale 2 (2×2 = every patch).</b> The small words 4 and 5 point the right way <i>and</i> have about the right length:</p>
+$$ \mathbf{r}_2=(4,\ 4,\ 5,\ 5),\qquad \xFh^{(\le2)}=\begin{bmatrix}1.0&0.4\\1.0&0.4\\0.3&0.8\\0.3&0.8\end{bmatrix},\qquad \xR_3=\begin{bmatrix}-0.1&0.1\\0.1&-0.1\\-0.1&0.1\\0.1&-0.1\end{bmatrix},\qquad \xFh^{(\le2)}+\xR_3=\xF\ \checkmark $$
+<p>Per-patch cosine to $\xF$ rises from $(0.962,\ 0.868,\ 0.844,\ 0.965)$ with scale 1 alone to $(0.992,\ 0.994,\ 0.990,\ 0.987)$ with both scales. The tile is stored as 5 integers: $(3;\ 4,4,5,5)$.</p>
+</div>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="cb">6 · The codebook: how it is made and learned <span class="tag">PathVQ · BEiT v2 · VAR · ours</span></h2>
+<table>
+<tr><th></th><th>PathVQ (paper)</th><th>BEiT v2 VQ-KD (code)</th><th>VAR (code)</th><th>Ours</th></tr>
+<tr><td>size</td><td>$C=8192$, $d=16$</td><td>8192 × 32</td><td>4096 × 32</td><td>8192 × 16</td></tr>
+<tr><td>lookup</td><td>cosine (Eq. 2)</td><td>cosine on unit vectors</td><td>Euclidean, or cosine with <code>using_znorm</code></td><td>cosine</td></tr>
+<tr><td>words used as</td><td>not stated</td><td>unit vectors</td><td>raw vectors</td><td>raw vectors</td></tr>
+<tr><td>initialisation</td><td>not stated</td><td>k-means on the first batch (10 iterations, cosine)</td><td>PyTorch default; its init helper is never called</td><td>cosine k-means on pyramid residuals</td></tr>
+<tr><td>update</td><td>“learnable embeddings”</td><td>EMA, decay 0.99, re-normalized; no gradient</td><td>gradient of $\xLvq$’s codebook term</td><td>gradient of $\xLvq$; no weight decay</td></tr>
+<tr><td>dead words</td><td>not stated</td><td>never restarted</td><td>never restarted</td><td>restarted</td></tr>
+</table>
+<div class="hint"><b>Why not BEiT v2’s unit-length words.</b> Residual quantization <i>subtracts</i> words, and residuals shrink from scale to scale. In the example above, $|\xX_1|=0.88$, while the scale-2 residuals have lengths 0.22–0.58. Subtracting a unit-length word from the residual $(-0.2,\ 0.1)$ (length 0.22) would leave $(0.69,\ -0.35)$ (length 0.78): bigger than before. Words must therefore carry their own length. VAR’s raw words learn it from the codebook term of $\xLvq$, and $\phi_s$ can rescale them per scale.</div>
+<div class="eq mat"><div class="lab">Matrix · initialisation (once, at the start of Stage 0)</div>
+$$ \xR_1=\xF,\qquad \xX_s=\xP_s\xR_s,\qquad \xR_{s+1}=\xR_s-\xU_s\xX_s\qquad(\text{no quantization: the ideal Laplacian-pyramid residuals}) $$
+$$ \text{pool all }\xX_s\text{ rows of 1024 tiles }(16\text{ slides}\times64)\to\le200{,}000\text{ vectors}\ \to\ 10\times\big[\text{assign by cosine};\ v_j\leftarrow\text{mean of its raw members}\big]\ \to\ \xV $$</div>
+<div class="shape">This is BEiT v2’s k-means initialisation, adapted to residuals. Clusters are assigned by direction, as in the lookup, but each centre is the plain mean of its members, so the words start with the lengths of the residuals they will quantize. Empty clusters keep their previous centre. The encoder is still random at this point, as in BEiT v2. <b>Dead-word restart:</b> every word keeps an exponential moving average of how often it is chosen (decay 0.99, all scales together). Every 100 steps after step 200, words with an average below 0.01 are replaced by random rows of the current step’s pooled residuals $\xX_s$. Their averages are reset to 1 and their AdamW moments to zero. A word that is never chosen gets no gradient, so without a restart it stays unused forever.</div>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="st">7 · Straight-through gradients <span class="tag vq">core</span> <span class="tag">VQ-VAE · PathVQ §3.2.1</span></h2>
+<div class="eq paper"><div class="lab">Paper · PathVQ</div>
+<p style="font:14.5px/1.55 system-ui,sans-serif;margin:8px 0">“Since the quantization operation in Equation 2 is non-differentiable, we adopt the straight-through gradient estimator, which copies gradients from the decoder input to the MLP encoder output for backpropagation.”</p></div>
+<div class="eq mat"><div class="lab">Matrix · applied to every partial sum</div>
+$$ \xFh^{(\le s)}_{\text{st},i}=\xF_i+\mathrm{sg}\Big(\xFh^{(\le s)}_i-\xF_i\Big):\qquad \text{value}=\xFh^{(\le s)}_i,\qquad \frac{\partial\,\xFh^{(\le s)}_{\text{st},i}}{\partial\,\xF_i}=\text{identity} $$</div>
+<div class="shape">VAR writes this as <code>f_hat = (f_hat.data - f_no_grad).add_(f)</code>, and BEiT v2 as <code>z_q = z + (z_q - z).detach()</code>. The full sum $\xFh^{(\le5)}_{\text{st}}$ feeds the decoder (§8). All five partial sums feed the classifier (§10). Any gradient that arrives at a partial sum is copied unchanged onto $\xF$, then flows through the encoder into $\xH$.</div>
+<table>
+<tr><th>Loss</th><th>encoder</th><th>codebook $\xV$</th><th>$\phi_s$</th><th>decoder</th><th>head ($\psi$, LN, $W$, $b$)</th><th>ViT $\xtp$</th></tr>
+<tr><td>$\xLrec$</td><td>✓ via straight-through</td><td>–</td><td>–</td><td>✓</td><td>–</td><td>– (target is $\mathrm{sg}(\xH)$)</td></tr>
+<tr><td>$\xLvq$, codebook term</td><td>–</td><td>✓</td><td>✓</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>$\xLvq$, commitment term</td><td>✓</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>$\xLagg$</td><td>passes through, not updated</td><td>–</td><td>–</td><td>–</td><td>✓</td><td>✓ via TAL (§11)</td></tr>
+<tr><td>$\xLal$ (Stage 0 only)</td><td>–</td><td>–</td><td>–</td><td>–</td><td>$\psi$ (+ map $A$)</td><td>–</td></tr>
+</table>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="dec">8 · Decoder and reconstruction <span class="tag">PathVQ App. A.3</span> <span class="tag">BEiT v2</span></h2>
+<div class="eq paper"><div class="lab">Paper · PathVQ App. A.3</div>
+<p style="font:14.5px/1.55 system-ui,sans-serif;margin:8px 0">“The decoder first upsamples the feature dimension from 16 to 768 using a linear layer, followed by three Transformer blocks. Another linear layer then maps the features from 768 to 1024.”</p></div>
+<p>PathVQ gives no heads, MLP width or position embeddings. Its VQ distillation follows BEiT v2’s VQ-KD tokenizer, whose decoder is exactly “three Transformer blocks of width 768”. BEiT v2’s Table 8 and its code fill in the rest: <b>12 heads</b> of 64 dims, MLP 3072, pre-LayerNorm (eps $10^{-6}$), qkv bias, learnable absolute position embeddings, a final LayerNorm, no dropout, and truncated-normal (std 0.02) initialisation.</p>
+<div class="eq mat"><div class="lab">Matrix · one tile</div>
+$$ \mathbf{B}^{(0)}=\xFh^{(\le S)}_{\text{st},i}\,W_{\text{in}}+\xone b_{\text{in}}^{\top}+E_{\text{pos}}\in\mathbb{R}^{N\times768},\qquad \mathbf{B}^{(l)}=\mathrm{Block}_l\big(\mathbf{B}^{(l-1)}\big),\ \ l=1,2,3 $$
+$$ \xO_i=\mathrm{LN}\big(\mathbf{B}^{(3)}\big)\,W_{\text{out}}+\xone b_{\text{out}}^{\top}\in\mathbb{R}^{N\times D},\qquad \xLrec=\frac{1}{|\mathcal{R}|\,N}\sum_{i\in\mathcal{R}}\sum_{p=1}^{N}\Big(1-\cos\big(o_{i,p},\ \mathrm{sg}(\xH_{i})_{p}\big)\Big) $$</div>
+<div class="shape">$W_{\text{in}}$ is 16×768, $W_{\text{out}}$ is 768×1536 (PathVQ’s 1024 is UNI’s width), and $E_{\text{pos}}$ is 256×768. Each block is $x+\mathrm{MHSA}(\mathrm{LN}\,x)$ followed by $+\mathrm{MLP}(\mathrm{LN}\,\cdot)$, with 12 heads, so every rebuilt patch can look at the whole tile. That is 22.66 M parameters. The output layer is a single linear layer, as PathVQ states; BEiT v2 uses Linear–tanh–Linear. The target is detached, so the decoder can never push the ViT toward easy-to-rebuild features. $\mathcal{R}$ is the set of tiles the loss is taken on: every tile in Stage 0, and 8 random tiles of the bag in Stage 1. The decoder is used only in training.</div>
+
+<!-- ============================ 9 ============================ -->
+<h2 id="vqloss">9 · Tokenizer losses <span class="tag">PathVQ Eq. 3</span> <span class="tag">VAR</span></h2>
+<div class="eq paper"><div class="lab">Paper · PathVQ Eq. 3 (single scale)</div>
+$$ \max\ \sum_{x\in\mathcal{D}}\sum_{i=1}^{n}\cos(o_i,h_i)-\big\|\ell_2(e_i)-\ell_2(v_i)\big\|_2^2 $$</div>
+<div class="eq mat"><div class="lab">Matrix · what we optimize (VAR’s multi-scale form)</div>
+$$ \xLvq=\frac{1}{S}\sum_{s=1}^{S}\Big[\beta\,\mathrm{mean}\big(\mathrm{sg}(\xFh^{(\le s)})-\xF\big)^{2}+\mathrm{mean}\big(\xFh^{(\le s)}-\mathrm{sg}(\xF)\big)^{2}\Big],\qquad \beta=0.25 $$
+$$ \mathcal{L}_{\text{tok}}=\mu_{\text{rec}}\,\xLrec+\mu_{\text{vq}}\,\xLvq\qquad(\mu_{\text{rec}}=\mu_{\text{vq}}=1;\ \text{plus }\xLal\text{ in Stage 0}) $$</div>
+<div class="shape">The first term (commitment) pulls the encoder output toward its quantized value. The second (codebook) pulls the words and $\phi_s$ toward the encoder output. With one scale and $\phi=$ identity, these are the classic VQ-VAE codebook and commitment pair. PathVQ’s Eq. 3 writes the same pull with length-normalized vectors and omits stop-gradients. That form has no meaning for a <i>sum</i> of words from five scales, so the multi-scale version follows VAR. Because every partial sum $\xFh^{(\le s)}$ is pulled toward $\xF$, the coarse scales are good approximations on their own, which matters because the classifier reads them (§10). In the worked example, the means are 0.0925 (scale 1) and 0.0100 (both scales), so $\xLvq=\tfrac12\cdot1.25\cdot(0.0925+0.0100)=0.0641$.</div>
+
+<!-- ============================ 10 ============================ -->
+<h2 id="head">10 · The classifier (MSVQ branch only) <span class="tag vq">core</span> <span class="tag">ours + TAPFM Eq. 2–4</span></h2>
+<p>Per tile and per scale, every cell gets a quantized feature. Each is embedded by a small shared MLP $\psi$ and averaged with the cell weights $\xpi$ from §3. The five scale descriptors are stacked into one tile descriptor $\xt_i$, which replaces TAPFM’s CLS feature $z_i$ in TAPFM’s Eq. 2–4:</p>
+<div class="eq mat"><div class="lab">Matrix · one tile, then the bag</div>
+$$ \xY_{i,s}=\xP_s\,\xFh^{(\le s)}_{\text{st},i}\in\mathbb{R}^{m_s\times d},\qquad \xE_{i,s}=\psi\big(\xY_{i,s}\big)=\mathrm{GELU}\big(\xY_{i,s}W_{\psi1}+\xone b_{\psi1}^{\top}\big)W_{\psi2}+\xone b_{\psi2}^{\top}\in\mathbb{R}^{m_s\times E} $$
+$$ \xu_{i,s}=\xE_{i,s}^{\top}\,\xpi_{i,s}=\sum_{c=1}^{m_s}\pi_{i,s,c}\,\psi\big(\xY_{i,s,c}\big)\in\mathbb{R}^{E},\qquad \xt_i=\begin{bmatrix}\xu_{i,1}\\ \vdots\\ \xu_{i,5}\end{bmatrix}\in\mathbb{R}^{SE}=\mathbb{R}^{1280} $$
+$$ Z=\sum_{i=1}^{K}a_i\,\xt_i\in\mathbb{R}^{1280},\qquad \hat{\mathbf y}=\sigma\big(W\,\mathrm{LN}(Z)+b\big)\in(0,1)^{J},\qquad \xLagg=\text{the repo’s weighted cross-entropy (TAPFM Eq. 4)} $$</div>
+<div class="shape"><b>Why the partial sum at scale $s$.</b> $\xY_{i,s}$ depends only on the token maps $\mathbf{r}_1,\dots,\mathbf{r}_s$, so scale $s$ carries exactly the information MSVQ assigns to scales up to $s$. At $s=1$ it is the quantized tile summary, which PathVQ calls “akin to the [CLS] token”. At $s=5$ it is every patch’s full quantized feature. <b>Why $\psi$.</b> Codes are 16 numbers. Averaging them and applying a linear layer would make the whole head linear in 16 numbers per scale. $\psi$ (16 → 256 → GELU → 256, 70,144 parameters, shared by all scales) is applied to each cell <i>before</i> pooling, which is the role PathVQ’s Conv module plays (16 → 1024 channels). The LayerNorm before $W$ is already in the repo’s aggregator. $\xLagg$ is the repo’s <code>WeightedCrossEntropyMILLoss</code>, unchanged: class weights, per-class α, label smoothing 0.1. The head has about 74 k parameters.</div>
+<h4 class="ex">Worked example: the 2×2 tile of §5 ($\psi=$ identity, only for display)</h4>
+<div class="card">
+$$ \xal=(0.10,\ 0.30,\ 0.05,\ 0.15)\ \Rightarrow\ \tilde a=0.15,\qquad \xpi_2=(0.1667,\ 0.5000,\ 0.0833,\ 0.2500) $$
+$$ \xu_1=\xFh^{(\le1)}\text{ pooled}=(0.6,\ 0.6),\qquad \xu_2=\xpi_2^{\top}\xFh^{(\le2)}=(0.7667,\ 0.5333),\qquad \xt=(0.6,\ 0.6,\ 0.7667,\ 0.5333) $$
+<p>Patch 2 carries half of the scale-2 weight because it has the largest score, so its quantized feature (1.0, 0.4) dominates $\xu_2$.</p>
+</div>
+
+<!-- ============================ 11 ============================ -->
+<h2 id="tal">11 · TAL for patch tokens <span class="tag vq">core</span> <span class="tag">TAPFM §3.3, generalized</span></h2>
+<p>TAPFM cuts the graph between the ViT and the aggregator. The cut now sits between $(\xH,\xal)$ and the tokenizer + head. Both are copied as detached leaves. Everything after the cut is one differentiable function $\xLagg(\xH^{d},\xal^{d})$, where the quantizer’s backward pass is the straight-through rule.</p>
+<div class="eq mat"><div class="lab">Matrix · gradients handed back, and the surrogate loss</div>
+$$ \xGH{}_{,i}=\frac{\partial\xLagg}{\partial\xH^{d}_i}\in\mathbb{R}^{N\times D},\qquad \xgal{}_{,i}=\frac{\partial\xLagg}{\partial\xal^{d}_i}\in\mathbb{R}^{N}\qquad(\text{constants}) $$
+$$ \xLpfm=\underbrace{\sum_{i=1}^{K}\big\langle\xH_i,\ \xGH{}_{,i}\big\rangle_F}_{\xLfeat}+\lambda\underbrace{\sum_{i=1}^{K}\xal_i^{\top}\,\xgal{}_{,i}}_{\xLatt}\qquad(\xH,\xal\text{ still attached to the ViT}) $$
+$$ \nabla_{\xtp}\xLpfm=\sum_i J_{\xH_i}^{\top}\mathrm{vec}\big(\xGH{}_{,i}\big)+\lambda\sum_i J_{\xal_i}^{\top}\xgal{}_{,i}\ \ \overset{\lambda=1}{=}\ \ \nabla_{\xtp}\xLagg\quad(\text{end-to-end, straight-through}) $$</div>
+<div class="shape">This is TAPFM’s identity, with the patch tokens and patch scores in place of the CLS features and tile weights. Detaching changes no values, so at $\lambda=1$ the ViT gets exactly the gradient that ordinary backprop through the whole pipeline would give. The sign is “+”: TAPFM’s Eq. 5 prints a minus that would push the loss up. The spec contains a unit test that compares the two gradients on a tiny ViT (tolerance $10^{-5}$), and one that checks they differ at $\lambda=0$.</div>
+<h3>What the two gradients look like</h3>
+<div class="eq mat"><div class="lab">Matrix · chain rule through the head, straight-through, encoder</div>
+$$ \frac{\partial\xLagg}{\partial\xF_i}=\sum_{s=1}^{S}\xP_s^{\top}\,\frac{\partial\xLagg}{\partial\xY_{i,s}},\qquad \xGH{}_{,i}=\Big[\Big(\frac{\partial\xLagg}{\partial\xF_i}W_2^{\top}\Big)\odot\big(1-\mathbf{M}_i^{\odot2}\big)\Big]W_1^{\top},\quad \mathbf{M}_i=\tanh\big(\xH_iW_1+\xone b_1^{\top}\big) $$
+$$ \frac{\partial\xLagg}{\partial\xal_i}=\sum_{s=1}^{S}\xP_s^{\top}\,\frac{\xI-\xpi_{i,s}\xone^{\top}}{\xone^{\top}\xal_{i,s}}\,\xE_{i,s}\,\frac{\partial\xLagg}{\partial\xu_{i,s}}\ +\ \frac{\partial\xLagg}{\partial\tilde a_i}\,\frac{1}{N}\xone_N $$</div>
+<div class="shape">The rows of $\partial\xLagg/\partial\xY_{i,s}$ are proportional to the cell weights $\pi_{i,s,c}$ (and the tile weight $a_i$), so heavily weighted cells send the largest feature gradient. This is the patch version of TAPFM’s rank-1 feature gradient (every tile’s gradient is its weight times one shared direction). The score gradient has two parts. The first is the <b>within-tile</b> path: it raises the score of a cell whose embedding pushes the loss down. The second is the <b>tile</b> path through $\tilde a\to$ min-max $\to$ softmax, which is TAPFM’s attention loss. $\lambda$ scales both. The tokenizer is not <i>updated</i> by $\xLagg$, but its Jacobian carries the gradient through. For $K=48$, $\xGH$ takes 72 MB in fp32.</div>
+<div class="hint"><b>fp16 underflow.</b> A per-patch gradient is roughly $1/(KN)\approx1/12{,}000$ of a slide-level one, often below fp16’s smallest normal number ($6\times10^{-5}$). The TAL backward is therefore run through a <code>GradScaler</code>: the loss is multiplied by $2^{10}$ before the backward pass, and the gradients are divided back before AdamW. The existing TAPFM code creates a scaler but never uses it.</div>
+
+<!-- ============================ 12 ============================ -->
+<h2 id="train">12 · Training: Stage 0, then Stage 1 <span class="tag vq">core</span></h2>
+<h3>Stage 0 · tokenizer pretraining, per fold, ViT frozen <span class="tag">PathVQ §4.1 / App. A.3, adapted</span></h3>
+<div class="algo">
+<span class="ln">0</span>initialise $\xV$: 16 training slides × 64 tiles → pyramid residuals → cosine k-means (§6)<br>
+<span class="kw">for</span> epoch = 1..10, <span class="kw">for</span> each group of 4 training slides (256 augmented tiles each):<br>
+<span class="ln">1</span>&nbsp;&nbsp;$(z,\ \xH,\ \xal)=f_\theta(X)$ with no gradient <span style="color:var(--muted)">// 1024 tiles to a CPU buffer, then shuffled</span><br>
+<span class="ln">2</span>&nbsp;&nbsp;<span class="kw">for</span> each minibatch of 64 tiles:<br>
+<span class="ln">3</span>&nbsp;&nbsp;&nbsp;&nbsp;$\xF=\mathrm{Enc}(\xH)$; MSVQ → $\xFh^{(\le s)}$, $\xLvq$; $\xO=\mathrm{Dec}(\xFh^{(\le5)}_{\text{st}})$, $\xLrec$<br>
+<span class="ln">4</span>&nbsp;&nbsp;&nbsp;&nbsp;$\xt_i$ from $\mathrm{sg}(\xFh)$ and $\xal$ as in §10; $\ \xLal=\mathrm{mean}_i\big(1-\cos(A\,\xt_i,\ z_i)\big)$<br>
+<span class="ln">5</span>&nbsp;&nbsp;&nbsp;&nbsp;tokenizer, $\psi$, $A$ ← AdamW step on $\xLrec+\xLvq+\xLal$; restart dead words
+</div>
+<div class="shape">$\xLal$ maps the tile descriptor to the ViT’s CLS feature with a throw-away linear map $A$ (1280 → 1536, 1.97 M parameters). It gives $\psi$ a meaningful start, the way PathVQ pre-aligns its Conv module to “the original level-1 tile feature”, an ablation PathVQ shows matters. We read that target as the CLS feature. Only training-split slides are used, so validation and test pixels are never seen. Each fold’s training split has 0.73–0.78 M tiles, close to PathVQ’s 1 M.</div>
+<table>
+<tr><th></th><th>PathVQ</th><th>Stage 0 here</th></tr>
+<tr><td>ViT (frozen)</td><td>UNI</td><td>H-Optimus-0</td></tr>
+<tr><td>data</td><td>1 M tiles from all TCGA slides</td><td>the fold’s training slides, 256 tiles per slide per epoch</td></tr>
+<tr><td>epochs, batch</td><td>50; 128 per GPU × 4</td><td>10; 64 (shuffle buffer of 4 slides)</td></tr>
+<tr><td>optimizer</td><td>AdamW β = (0.9, 0.99), weight decay $10^{-4}$</td><td>same; no decay on $\xV$, biases, norms, position embeddings</td></tr>
+<tr><td>learning rate</td><td>$2\times10^{-4}$, 5-epoch warm-up, cosine to $10^{-5}$</td><td>$2\times10^{-4}$, 1-epoch warm-up, cosine to $10^{-5}$</td></tr>
+<tr><td>augmentation</td><td>RandomCrop (0.4) + horizontal flip</td><td>the repo’s TAPFM augmentation (flip, 90° rotations, blur)</td></tr>
+<tr><td>afterwards</td><td>tokenizer frozen</td><td>tokenizer keeps training in Stage 1</td></tr>
+</table>
+
+<h3>Stage 1 · TAPFM with the tokenizer in the loop <span class="tag">TAPFM Alg. 1, generalized</span></h3>
+<div class="card" style="padding:10px 12px"><div class="svgscroll">
+<svg viewBox="0 0 760 330" style="min-width:640px" width="100%" role="img" aria-label="Forward: tiles through the ViT to patch tokens and patch scores, detached, then the tokenizer (encoder, multi-scale quantizer) and the head (cell embedding, score pyramid, tile weights) to the classification loss; a decoder branch gives the reconstruction loss. Backward: head update, tokenizer update, then detached gradients form the task adaptation loss that updates the ViT.">
+<style>
+.bx{fill:var(--panel);stroke:var(--line);stroke-width:1.2}.bx.p{stroke:var(--accent)}.bx.a{stroke:var(--vq)}
+.t1{font:600 12px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.t2{font:10.5px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.fw{stroke:var(--ink);stroke-width:1.4;fill:none}.bw{stroke:var(--accent);stroke-width:1.4;fill:none;stroke-dasharray:5 4}.bw2{stroke:var(--vq);stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+.cut{font:15px system-ui;fill:var(--accent);text-anchor:middle}.lg{font:10.5px system-ui,sans-serif;fill:var(--muted)}
+</style>
+<defs><marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+<rect class="bx" x="6" y="44" width="70" height="60" rx="7"/><text class="t1" x="41" y="70">tiles X</text><text class="t2" x="41" y="87">48×224²×3</text>
+<rect class="bx p" x="90" y="40" width="104" height="68" rx="7"/><text class="t1" x="142" y="64">ViT f_θ</text><text class="t2" x="142" y="80">H-Optimus-0</text><text class="t2" x="142" y="95">η = 1e-6</text>
+<rect class="bx" x="208" y="40" width="96" height="68" rx="7"/><text class="t1" x="256" y="64">𝐇, α</text><text class="t2" x="256" y="80">48×256×1536</text><text class="t2" x="256" y="95">48×256</text>
+<text class="cut" x="319" y="66">✂</text><text class="lg" x="319" y="34" text-anchor="middle">detach</text>
+<rect class="bx a" x="334" y="34" width="150" height="80" rx="7"/><text class="t1" x="409" y="56">tokenizer θ_tok</text><text class="t2" x="409" y="72">Enc 1536→16</text><text class="t2" x="409" y="87">MSVQ, 5 scales, C = 8192</text><text class="t2" x="409" y="102">F̂ partial sums (st)</text>
+<rect class="bx a" x="500" y="34" width="150" height="80" rx="7"/><text class="t1" x="575" y="56">head θ_head</text><text class="t2" x="575" y="72">ψ per cell, π per scale</text><text class="t2" x="575" y="87">tile weights a (TAPFM)</text><text class="t2" x="575" y="102">Z → LN → W → σ</text>
+<rect class="bx" x="666" y="44" width="88" height="60" rx="7"/><text class="t1" x="710" y="70">𝓛_agg</text><text class="t2" x="710" y="87">weighted BCE</text>
+<path class="fw" d="M76,74 H88" marker-end="url(#ah2)"/><path class="fw" d="M194,74 H206" marker-end="url(#ah2)"/><path class="fw" d="M304,74 H332" marker-end="url(#ah2)"/><path class="fw" d="M484,74 H498" marker-end="url(#ah2)"/><path class="fw" d="M650,74 H664" marker-end="url(#ah2)"/>
+<path class="fw" d="M256,108 V134 H590 V116" marker-end="url(#ah2)"/><text class="lg" x="596" y="150" text-anchor="middle">α → score pyramid π, tile score ã</text>
+<path class="fw" d="M409,114 V174" marker-end="url(#ah2)"/>
+<rect class="bx a" x="334" y="176" width="150" height="54" rx="7"/><text class="t1" x="409" y="198">decoder (8 tiles)</text><text class="t2" x="409" y="215">𝓛_rec + 𝓛_vq</text>
+<path class="bw2" d="M470,176 V116" marker-end="url(#ah2)"/><text class="lg" x="478" y="196">② update tokenizer</text>
+<path class="bw2" d="M700,44 C700,18 640,14 620,32" marker-end="url(#ah2)"/><text class="lg" x="668" y="14" text-anchor="middle">① update head</text>
+<path class="bw2" d="M712,104 V266" marker-end="url(#ah2)"/>
+<rect class="bx a" x="496" y="268" width="258" height="56" rx="7"/><text class="t1" x="625" y="288">𝐆_H = ∂𝓛_agg/∂𝐇,  𝐠_α = ∂𝓛_agg/∂α</text><text class="t2" x="625" y="306">taken on the detached copies</text>
+<text class="cut" x="459" y="301">✂</text>
+<rect class="bx p" x="120" y="268" width="300" height="56" rx="7"/><text class="t1" x="270" y="290">𝓛_PFM = Σ⟨𝐇_i, 𝐆_H,i⟩ + λ Σ α_iᵀ𝐠_α,i</text><text class="t2" x="270" y="307">𝐆_H, 𝐠_α constants; λ = 1</text>
+<path class="bw" d="M496,296 H422" marker-end="url(#ah2)"/>
+<path class="bw" d="M142,268 V110" marker-end="url(#ah2)"/><text class="lg" x="150" y="196">③ update ViT</text>
+<text class="lg" x="6" y="250">solid: forward · dashed: backward · ✂: graph cut</text>
+</svg></div></div>
+<div class="algo">
+<span class="ln">1</span>$X$ ← $K=48$ tiles of slide $b$ <span style="color:var(--muted)">// two chunks of 24 through the ViT, graph kept</span><br>
+<span class="ln">2</span>$(\xH,\ \xal)=f_\theta(X)$ <span style="color:var(--muted)">// 48×256×1536 and 48×256 (§1–2)</span><br>
+<span class="ln">3</span>$\xH^{d},\ \xal^{d}\leftarrow\mathrm{sg}(\xH),\ \mathrm{sg}(\xal)$ <span style="color:var(--muted)">// leaves that collect gradients</span><br>
+<span class="ln">4</span>$\tilde a_i=\tfrac1N\xone^{\top}\xal^{d}_i$, $\ \xa=\mathrm{softmax}(\mathrm{minmax}(\tilde{\mathbf a})/\tau)$ <span style="color:var(--muted)">// 48</span><br>
+<span class="ln">5</span>$\xF=\mathrm{Enc}(\xH^{d})$; MSVQ → $\xFh^{(\le s)}$, $\xLvq$; straight-through → $\xFh^{(\le s)}_{\text{st}}$ <span style="color:var(--muted)">// 48×256×16, 341 indices per tile</span><br>
+<span class="ln">6</span>$\xY_{i,s}=\xP_s\xFh^{(\le s)}_{\text{st},i}$, $\ \xu_{i,s}=\psi(\xY_{i,s})^{\top}\xpi_{i,s}$, $\ \xt_i=[\xu_{i,1..5}]$ <span style="color:var(--muted)">// 48×1280</span><br>
+<span class="ln">7</span>$Z=\sum_ia_i\xt_i$, $\ \hat{\mathbf y}=\sigma(W\,\mathrm{LN}(Z)+b)$, $\ \xLagg$ <span style="color:var(--muted)">// J</span><br>
+<span class="ln">8</span>$\xO=\mathrm{Dec}(\xFh^{(\le5)}_{\text{st}})$ on 8 random tiles, $\ \xLrec$ <span style="color:var(--muted)">// 8×256×1536</span><br>
+<span class="ln">9</span>$(\xGH,\ \xgal,\ \nabla\xth)=\partial\xLagg/\partial(\xH^{d},\ \xal^{d},\ \xth)$ <span style="color:var(--muted)">// keep the graph</span><br>
+<span class="ln">10</span>① $\xth$ ← AdamW, lr $10^{-5}$<br>
+<span class="ln">11</span>② $\xtv$ ← AdamW on $\partial(\xLrec+\xLvq)/\partial\xtv$, lr $10^{-5}$; restart dead words<br>
+<span class="ln">12</span>$\xLpfm=\sum_i\langle\xH_i,\xGH{}_{,i}\rangle_F+\lambda\sum_i\xal_i^{\top}\xgal{}_{,i}$ <span style="color:var(--muted)">// one backward through the ViT</span><br>
+<span class="ln">13</span>③ $\xtp$ ← 8-bit AdamW via GradScaler, lr $10^{-6}$
+</div>
+<div class="shape">The order is TAPFM’s: the aggregator side first, then the ViT, using gradients computed before either update. The epochs, scheduler, checkpoints and 20-epoch budget are the existing repo’s. The tokenizer keeps learning reconstruction at a small learning rate, because TAPFM changes the ViT, so the patch tokens drift. PathVQ freezes its tokenizer because its ViT is frozen.</div>
+<table>
+<tr><th>Parameters</th><th>Trained by</th><th>Optimizer</th><th>Learning rate</th></tr>
+<tr><td>$\xtp$ (≈1.1 B)</td><td>$\xLpfm$</td><td>8-bit AdamW + gradient checkpointing (repo) + GradScaler</td><td>$10^{-6}$, repo cosine schedule</td></tr>
+<tr><td>$\xth$ (≈74 k)</td><td>$\xLagg$</td><td>AdamW (repo’s aggregator setup)</td><td>$10^{-5}$ ($10\times$ the ViT’s, as in the repo)</td></tr>
+<tr><td>$\xtv$ (2.53 M + 22.66 M decoder)</td><td>$\xLrec+\xLvq$</td><td>AdamW β = (0.9, 0.99), weight decay $10^{-4}$ (none on $\xV$)</td><td>$10^{-5}$, constant</td></tr>
+</table>
+
+<!-- ============================ 13 ============================ -->
+<h2 id="inf">13 · Inference</h2>
+<div class="eq mat"><div class="lab">Matrix · one slide, no gradients, no decoder</div>
+$$ \text{for each batch of tiles: }\ (\xH,\xal)\to\xF\to\xFh^{(\le s)}\to\xY_{i,s}\to\xu_{i,s}\to\xt_i\in\mathbb{R}^{1280},\ \ \tilde a_i\qquad\text{then}\qquad \xa=\mathrm{softmax}\big(\mathrm{minmax}(\tilde{\mathbf a})/\tau\big),\ \ Z=\sum_ia_i\xt_i,\ \ \hat{\mathbf y} $$</div>
+<div class="shape">Up to 512 tiles per slide, as in the repo’s <code>inference_blca.py</code>, in batches of 128. Only $\xt_i$ (1280 numbers) and $\tilde a_i$ are kept per tile. The tile weights need every tile’s score first, so pooling across tiles happens after the last batch. In eval mode the quantizer never restarts words or updates usage counts. Batched and single-pass results must agree; the spec contains a test.</div>
+
+<!-- ============================ 14 ============================ -->
+<h2 id="mem">14 · Memory and time on the 16 GB A4000</h2>
+<table>
+<tr><th>Added in Stage 1 ($K=48$)</th><th>Size</th><th>Note</th></tr>
+<tr><td>detached $\xH^{d}$ (fp32) and its gradient $\xGH$</td><td>72 + 72 MB</td><td></td></tr>
+<tr><td>patch rows of the last-block attention</td><td>≈147 MB per 24-tile chunk, transient</td><td>recomputed in backward, never stored</td></tr>
+<tr><td>encoder hidden layer (fp32)</td><td>72 MB</td><td></td></tr>
+<tr><td>codebook lookup, 4,096 × 8,192 cosine chunk</td><td>128 MB, transient</td><td>no gradient</td></tr>
+<tr><td>$\psi$ on 48 × 341 cells × 256</td><td>≈48 MB</td><td></td></tr>
+<tr><td>decoder on 8 tiles (2,048 tokens × 768, 3 blocks)</td><td>≈0.2–0.3 GB</td><td>PyTorch SDPA attention</td></tr>
+<tr><td>tokenizer + head weights, gradients and AdamW states</td><td>25.25 M × 16 B ≈ 0.4 GB</td><td></td></tr>
+</table>
+<div class="shape">That adds roughly 0.8–1.0 GB to the current TAPFM run. That run fits at $K=48$ but not at 64. Computing the score attention inside a checkpoint also frees the full 261×261 maps that the current CLS-attention code keeps in the graph. Rule in the spec: measure the peak over 3 slides, and if it exceeds 15.5 GB, use $K=40$. <b>Stage 0 time (estimate, to be measured):</b> 178–191 training slides × 256 tiles ≈ 46–49 k tiles per epoch. At 50–65 tiles/s for a frozen fp16 ViT-g forward plus slide reading, that is 12–16 min per epoch, or ≈2–3 h for 10 epochs per fold.</div>
+
+<!-- ============================ 15 ============================ -->
+<h2 id="dev">15 · Decisions and deviations from the papers</h2>
+<table class="dec">
+<tr><th>Item</th><th>Papers</th><th>Here, and why</th></tr>
+<tr><td>ViT, grid, scales</td><td>PathVQ: UNI, 14×14, scales 1, 2, 4, 7, 14</td><td>H-Optimus-0, 16×16, scales 1, 2, 4, 8, 16: exact pooling, and the best ViT in TAPFM</td></tr>
+<tr><td>Patch score</td><td>none (TAPFM scores tiles only)</td><td>attention received from the other patches: TAPFM’s CLS importance $\xAb_{\text{cls},p}$ with every patch as a reader; the row reading (Eq. 1 with cls → patch) as an ablation</td></tr>
+<tr><td>Classifier input</td><td>TAPFM: CLS. PathVQ: Conv module → ABMIL</td><td>attention-pooled multi-scale quantized cells, $\psi$ instead of the Conv module</td></tr>
+<tr><td>$\phi_s$</td><td>arXiv v1: undefined. NeurIPS: removed</td><td>VAR’s ½·identity + ½·3×3 conv, one per scale, identity start; <code>--phi none</code></td></tr>
+<tr><td>Algorithm 1, line 6</td><td>interpolate to $(H_k,W_k)$</td><td>to the full grid, as in VAR</td></tr>
+<tr><td>Quantizer loss</td><td>PathVQ Eq. 3 (normalized, single scale)</td><td>VAR’s multi-scale codebook + commitment terms, β = 0.25</td></tr>
+<tr><td>Codebook</td><td>init and update not stated</td><td>gradient-learned raw words, k-means on pyramid residuals, dead-word restart</td></tr>
+<tr><td>Decoder</td><td>16→768, 3 blocks, 768→1024</td><td>BEiT v2’s blocks (12 heads, MLP 3072, absolute positions), output 1536</td></tr>
+<tr><td>Tokenizer data</td><td>1 M tiles from all TCGA, 50 epochs</td><td>each fold’s training slides only, 10 epochs (no test pixels)</td></tr>
+<tr><td>Tokenizer afterwards</td><td>frozen</td><td>keeps training on reconstruction, because the ViT is fine-tuned</td></tr>
+<tr><td>Alignment target</td><td>“original level-1 tile feature”</td><td>the ViT’s CLS feature (our reading)</td></tr>
+<tr><td>Tiles per step, $\tau$</td><td>TAPFM: 75, τ = 1</td><td>48 (16 GB GPU), τ = 0.1 (repo default; flag)</td></tr>
+</table>
+<p><b>Not given by any source and chosen here:</b> $\psi$’s shape, identity-initialised $\phi_s$, the k-means variant, the restart rule (EMA 0.99, every 100 steps, threshold 0.01), Stage-0 epochs and buffer, Stage-1 tokenizer learning rate, 8 decoder tiles per step, GradScaler initial scale $2^{10}$, and the CLS alignment target.</p>
+
+<!-- ============================ 16 ============================ -->
+<h2 id="src">16 · Sources</h2>
+<ul class="src">
+<li>TAPFM: Kumar et al., arXiv 2506.05184 (resources/2506.05184v1.pdf); repo <code>tapfm/</code> (<a href="https://github.com/pfmadaptation/tapfm">github.com/pfmadaptation/tapfm</a>).</li>
+<li>PathVQ: Li et al., arXiv 2503.06482v1 (resources/2503.06482v1.pdf) and the NeurIPS 2025 camera-ready (<a href="https://papers.neurips.cc/paper_files/paper/2025/hash/59f278de1619bdb6b53fd04e8e0976e0-Abstract-Conference.html">papers.neurips.cc</a>). No code is released yet.</li>
+<li>BEiT v2: Peng et al., arXiv 2208.06366 (Table 8); code <a href="https://github.com/microsoft/unilm/tree/master/beit2">microsoft/unilm/beit2</a>: <code>modeling_vqkd.py</code>, <code>norm_ema_quantizer.py</code>.</li>
+<li>VAR: Tian et al., NeurIPS 2024; code <a href="https://github.com/FoundationVision/VAR">FoundationVision/VAR</a>: <code>models/quant.py</code>, <code>models/vqvae.py</code>.</li>
+<li>VQ-VAE (straight-through, commitment): van den Oord et al., NeurIPS 2017. RQ-VAE (residual quantization): Lee et al., CVPR 2022.</li>
+<li>Registers: Darcet et al., “Vision Transformers Need Registers”, ICLR 2024. H-Optimus-0: Bioptimus model card.</li>
+<li>Implementation spec for this page: <code>TAPFM_MSVQ_SPEC.md</code> in the repository root.</li>
+</ul>
+
+</main>
+</div>
+<div id="tipbox"></div>
+
+<script>
+/* ---------- symbol dictionary: key -> [name, description, shape (TeX), "in this pipeline" (optional)] ---------- */
+const TIPS = {
+  Hm:["𝐇_i — patch tokens of tile i","The 256 patch rows of the ViT’s last layer after its final LayerNorm (CLS and registers removed). PathVQ calls them ST. Row p is patch p of the 16×16 grid, row-major.","N\\times D","256 × 1536 per tile; 48 × 256 × 1536 per bag (36 MB in fp16)"],
+  Fm:["𝐅_i — encoder output","The encoder’s 16-number code for every patch, before quantization. Viewed as a 16×16 grid with 16 channels.","N\\times d","256 × 16"],
+  Fh:["F̂^(≤s) — quantized map","Sum of the scale contributions Δ_1 … Δ_s: the quantized approximation of 𝐅 that uses scales 1…s only. F̂^(≤5) is the full quantized map that the decoder receives. Subscript st: the straight-through copy.","N\\times d","256 × 16"],
+  Rm:["𝐑_s — residual","What scales 1…s−1 have not explained yet, at full resolution. 𝐑_1 = sg(𝐅). Detached: used only to choose words.","N\\times d"],
+  Xm:["𝐗_s — pooled residual","The residual averaged over each cell of the g_s × g_s grid. Each row is quantized to one codebook word.","m_s\\times d","1, 4, 16, 64, 256 rows of 16"],
+  V:["𝐕 — codebook","C learnable words of width d, shared by all five scales. Row j is v_j. Learned by gradient through 𝓛_vq, initialised by k-means, never weight-decayed.","C\\times d","8192 × 16 (131,072 numbers)"],
+  Pi:["Π_s — one-hot selector","Row c has a single 1, in the column of the word chosen for cell c, so Π_s 𝐕 picks rows of the codebook.","m_s\\times C"],
+  Cs:["𝐂_s — chosen words","Π_s 𝐕: the raw (not length-normalized) codebook rows chosen for the cells of scale s.","m_s\\times d"],
+  Ps:["𝐏_s — pooling matrix","Averages the patches of each cell: 𝐏_s = 𝐏¹ᴰ ⊗ 𝐏¹ᴰ, rows sum to 1. The same matrix pools features and scores. 𝐏_1 = 𝟏ᵀ/N, 𝐏_5 = 𝐈.","m_s\\times N"],
+  Us:["𝐔_s — up-sampling matrix","Fixed bicubic interpolation from the g_s × g_s grid back to 16 × 16 (PyTorch, A = −0.75): 𝐔¹ᴰ ⊗ 𝐔¹ᴰ. Rows sum to 1. 𝐔_1 = 𝟏, 𝐔_5 = 𝐈.","N\\times m_s"],
+  Dl:["Δ_s — what scale s adds","φ_s(𝐔_s 𝐂_s): the chosen words of scale s, up-sampled to the full grid and passed through φ_s. Added to F̂ and subtracted from the residual.","N\\times d"],
+  Ym:["𝐘_s — quantized cell features","𝐏_s F̂^(≤s)_st: the straight-through quantized map that uses scales 1…s, averaged over the cells of scale s. Input of ψ.","m_s\\times d"],
+  Em:["𝐄_s — embedded cells","ψ applied to every row of 𝐘_s.","m_s\\times E","E = 256"],
+  u:["𝐮_s — scale descriptor","Score-weighted average of the embedded cells of scale s: 𝐄_sᵀ π_s.","E\\times1","256"],
+  t:["𝐭_i — tile descriptor","The five scale descriptors of tile i stacked [𝐮_1; …; 𝐮_5]. Takes the place of TAPFM’s CLS feature z_i.","SE\\times1","1280"],
+  Om:["𝐎_i — decoder output","The decoder’s rebuild of the 256 patch tokens from F̂. Training only.","N\\times D","256 × 1536"],
+  Ah:["𝐀^h — attention matrix of head h","Row-softmax of 𝐐𝐊ᵀ/√64 in the last ViT block over all 261 tokens. Row q = how token q splits its attention (sums to 1); entry (q, j) = how much q reads from j.","T\\times T","261 × 261, 24 heads"],
+  Ab:["Ā — head-averaged attention","(1/H) Σ_h 𝐀^h.","T\\times T"],
+  App:["Ā_pp — patch-to-patch block","Rows and columns of the 256 patches in Ā. Its rows do not sum to 1: the rest went to CLS and the registers. The patch scores are its column sums without the diagonal, ÷ 255.","N\\times N","256 × 256"],
+  al:["α — patch scores","α_i: the head-averaged attention each patch receives from the other 255 patches (column of Ā_pp without the diagonal, ÷ 255). α_{i,s} = 𝐏_s α_i: the same scores averaged per cell. 𝛂^d: the detached copy.","N\\times1\\ \\ (m_s\\times1)","256 per tile"],
+  pi:["π_{i,s} — cell weights","α_{i,s} divided by its sum: each cell’s share of the tile’s total score. Sums to 1; π_{i,1} = 1.","m_s\\times1"],
+  a:["𝐚 — tile weights","TAPFM’s normalization of the tile scores across the bag: softmax(minmax(ã)/τ). Positive, sums to 1.","K\\times1","τ = 0.1 (repo); paper τ = 1"],
+  GH:["𝐆_H — feature gradient","∂𝓛_agg/∂𝐇_i on the detached copy, then a constant inside 𝓛_PFM. Reaches 𝐇 through the encoder and the straight-through quantizer.","N\\times D\\ \\text{per tile}","72 MB in fp32 for 48 tiles"],
+  gal:["𝐠_α — score gradient","∂𝓛_agg/∂α_i on the detached copy; constant inside 𝓛_PFM. Sums the within-tile path (π) and the tile-weight path (ã → a).","N\\times1\\ \\text{per tile}"],
+  Qh:["𝐐^h — queries","Each token’s query in head h of the last block: LN(block input)·W_Q^h.","T\\times64","261 × 64"],
+  Kh:["𝐊^h — keys","Each token’s key in head h of the last block. (Not the tile count K.)","T\\times64","261 × 64"],
+  Wphi:["𝐖_φ — φ_s as a matrix","The 3×3 convolution of φ_s as one matrix acting on Unfold(·): each row of Unfold is a 3×3 neighbourhood × 16 channels.","9d\\times d","144 × 16; identity at the centre tap at the start"],
+  one:["𝟏 — ones","Column of ones: 𝟏ᵀv sums v, and 𝟏bᵀ copies a bias onto every row."],
+  I:["𝐈 — identity matrix","Ones on the diagonal, zeros elsewhere."],
+  tp:["θ_PFM — ViT parameters","All H-Optimus-0 weights. Updated only through 𝓛_PFM.","","≈1.1 B; lr 1e-6, 8-bit AdamW + gradient checkpointing"],
+  tv:["θ_tok — tokenizer parameters","Encoder, codebook 𝐕, φ_1…φ_5 and decoder. Trained by 𝓛_rec + 𝓛_vq, never by 𝓛_agg.","","2.53 M + 22.66 M (decoder); lr 2e-4 (Stage 0), 1e-5 (Stage 1)"],
+  th:["θ_head — classifier parameters","ψ, LayerNorm, W, b. Trained by 𝓛_agg (ψ also by 𝓛_align in Stage 0).","","≈74 k; lr 1e-5"],
+  Lagg:["𝓛_agg — classification loss","The repo’s class-weighted cross-entropy with label smoothing (TAPFM Eq. 4), on ŷ.","\\text{scalar}"],
+  Lpfm:["𝓛_PFM — task adaptation loss","Σ⟨𝐇_i, 𝐆_H,i⟩ + λ Σ α_iᵀ𝐠_α,i with the gradients detached. Its θ_PFM-gradient equals the end-to-end (straight-through) gradient of 𝓛_agg when λ = 1.","\\text{scalar}","λ = 1"],
+  Lfeat:["𝓛_feature","Σ_i ⟨𝐇_i, 𝐆_H,i⟩_F: moves every patch token along −𝐆_H.","\\text{scalar}"],
+  Latt:["𝓛_attention","Σ_i α_iᵀ𝐠_α,i: moves every patch score along −𝐠_α.","\\text{scalar}"],
+  Lvq:["𝓛_vq — quantizer loss","VAR’s multi-scale codebook + commitment loss on the partial sums F̂^(≤s).","\\text{scalar}","β = 0.25"],
+  Lrec:["𝓛_rec — reconstruction loss","Mean of 1 − cos(o, h) over patches: PathVQ Eq. 3’s first term.","\\text{scalar}"],
+  Lal:["𝓛_align — Stage-0 alignment","Mean of 1 − cos(A𝐭_i, z_i): pre-aligns ψ to the ViT’s CLS feature, as PathVQ pre-aligns its Conv module. A is thrown away afterwards.","\\text{scalar}"]
+};
+
+/* macro name, tip key, tex */
+const MAC = [
+ ["xH","Hm","\\mathbf{H}"],["xF","Fm","\\mathbf{F}"],["xFh","Fh","\\hat{\\mathbf{F}}"],["xR","Rm","\\mathbf{R}"],["xX","Xm","\\mathbf{X}"],
+ ["xV","V","\\mathbf{V}"],["xPi","Pi","\\boldsymbol{\\Pi}"],["xC","Cs","\\mathbf{C}"],["xP","Ps","\\mathbf{P}"],["xU","Us","\\mathbf{U}"],
+ ["xDel","Dl","\\boldsymbol{\\Delta}"],["xY","Ym","\\mathbf{Y}"],["xE","Em","\\mathbf{E}"],["xu","u","\\mathbf{u}"],["xt","t","\\mathbf{t}"],
+ ["xO","Om","\\mathbf{O}"],["xA","Ah","\\mathbf{A}"],["xAb","Ab","\\bar{\\mathbf{A}}"],["xApp","App","\\bar{\\mathbf{A}}_{\\mathrm{pp}}"],
+ ["xal","al","\\boldsymbol{\\alpha}"],["xpi","pi","\\boldsymbol{\\pi}"],["xa","a","\\mathbf{a}"],["xGH","GH","\\mathbf{G}_{H}"],["xgal","gal","\\mathbf{g}_{\\alpha}"],
+ ["xWphi","Wphi","\\mathbf{W}_{\\phi}"],["xQ","Qh","\\mathbf{Q}"],["xK","Kh","\\mathbf{K}"],["xone","one","\\mathbf{1}"],["xI","I","\\mathbf{I}"],
+ ["xtp","tp","\\theta_{\\text{PFM}}"],["xtv","tv","\\theta_{\\text{tok}}"],["xth","th","\\theta_{\\text{head}}"],
+ ["xLagg","Lagg","\\mathcal{L}_{\\text{agg}}"],["xLpfm","Lpfm","\\mathcal{L}_{\\text{PFM}}"],["xLfeat","Lfeat","\\mathcal{L}_{\\text{feature}}"],
+ ["xLatt","Latt","\\mathcal{L}_{\\text{attention}}"],["xLvq","Lvq","\\mathcal{L}_{\\text{vq}}"],["xLrec","Lrec","\\mathcal{L}_{\\text{rec}}"],["xLal","Lal","\\mathcal{L}_{\\text{align}}"]
+];
+const macros = {};
+MAC.forEach(([m,k,t]) => macros["\\"+m] = "\\htmlClass{tip tip-"+k+"}{"+t+"}");
+
+/* bare letters inside equations */
+const LET = {
+ a:["a_i — tile weight","ã_i: the tile’s raw score (1×1 cell of the score pyramid). a_i: after TAPFM’s min-max + softmax across the bag.","\\text{scalar}"],
+ A:["A — attention entry / alignment map","A^h_{q,j}: how much token q reads from token j in head h of the last block. In 𝓛_align, A is the throw-away linear map 1280 → 1536."],
+ b:["b — bias","Classifier bias (J numbers); b₁, b₂ encoder biases; b_φ conv bias; b_s = 16/g_s is also the block side at scale s."],
+ B:["𝐁^(l) — decoder states","Token matrix inside the decoder after block l.","N\\times768"],
+ c:["c — cell index","Which cell of the g_s × g_s grid at scale s.","1\\le c\\le m_s"],
+ C:["C — codebook size","Number of words in the shared codebook 𝐕.","\\text{integer}","8192"],
+ d:["d — code width","Width of the encoder output and of every codebook word.","\\text{integer}","16"],
+ D:["D — ViT token width","Width of every H-Optimus-0 token.","\\text{integer}","1536"],
+ e:["e — Euler’s number / unit vector","e ≈ 2.718: with temperature τ the tile-weight ratio is at most e^{1/τ}. e_5: the 5th unit vector (centre of a 3×3 neighbourhood)."],
+ E:["E — cell-embedding width","Output width of ψ. (E_pos: position embeddings.)","\\text{integer}","256"],
+ f:["f_θ — the ViT","H-Optimus-0: tile → tokens and attention maps."],
+ g:["g_s — grid side at scale s","The 16×16 patch grid is pooled to g_s × g_s cells.","\\text{integer}","1, 2, 4, 8, 16"],
+ G:["G — grid side","Patches per row of a tile: 224/14.","\\text{integer}","16"],
+ h:["h — head index / token","Which attention head; in PathVQ’s equations h_i is a patch token.","1\\le h\\le H"],
+ H:["H — attention heads","Heads of the last ViT block, averaged in the patch score. (Bold 𝐇 is the patch-token matrix; in PathVQ’s Alg. 1, H_k is a grid height.)","\\text{integer}","24"],
+ i:["i — tile index","Which tile of the bag (PathVQ: which patch).","1\\le i\\le K"],
+ j:["j — column / word index","The token being read in an attention row, or a codebook word."],
+ J:["J — labels / Jacobian","Number of labels predicted together. J_𝐇, J_α: Jacobians of the ViT outputs with respect to θ_PFM.","","1 (FGFR3) or 2 (PIK3CA + FGFR3)"],
+ k:["k — scale (PathVQ)","PathVQ’s scale index in Algorithm 1 (s on this page)."],
+ K:["K — tiles in the bag","Tiles sampled from one slide for one step. (PathVQ uses K for its number of scales.)","\\text{integer}","48 on the A4000 (paper 75); up to 512 at inference"],
+ l:["l — decoder block","Which of the 3 decoder blocks.","1\\le l\\le3"],
+ m:["m_s — cells at scale s","g_s²: cells, and codebook indices, at scale s.","\\text{integer}","1, 4, 16, 64, 256 (341 per tile)"],
+ M:["𝐌 — matrix","A generic grid matrix (in φ_s), or the tanh activations of the encoder."],
+ n:["n — patches (PathVQ)","PathVQ’s number of patches per tile (N here)."],
+ N:["N — patches per tile","(224/14)² image tokens; CLS and 4 registers come on top.","\\text{integer}","256"],
+ o:["o_{i,p} — rebuilt token","Row p of the decoder output 𝐎_i.","D\\times1"],
+ p:["p — patch index","Which patch of the tile, row-major on the 16×16 grid. p_j W_e: the embedded pixel patch.","1\\le p\\le N"],
+ q:["q — reader index","The token doing the reading: row q of an attention matrix. In the patch score, q runs over the other patches of the tile, the readers of patch p.","1\\le q\\le N"],
+ Q:["Q — quantizer / queries","PathVQ Alg. 1: Q(·) = nearest-word lookup. 𝐐^h: queries of head h."],
+ r:["r — word index / register","r_{i,s,c}: word chosen for cell c of scale s. r_1…r_4: the register tokens.","\\{1,\\dots,C\\}"],
+ R:["R — token maps (PathVQ)","PathVQ’s list of index maps (r_1, …, r_K); bold 𝐑: the residual."],
+ s:["s — scale index","Which MSVQ scale, coarse (1×1) to fine (16×16).","1\\le s\\le S"],
+ S:["S — number of scales","MSVQ token maps per tile.","\\text{integer}","5: 1×1, 2×2, 4×4, 8×8, 16×16"],
+ T:["T — tokens per tile","CLS + 4 registers + 256 patches. Bold 𝐓: the ViT’s token matrix.","\\text{integer}","261"],
+ v:["v_j — codebook word","Row j of 𝐕.","d\\times1"],
+ W:["W — weights","Classifier (J × 1280); W₁, W₂ encoder; W_in, W_out decoder; W_ψ ψ; W_e patch embedding. PathVQ Alg. 1: W_k is a grid width."],
+ x:["x — tile image / data","One RGB tile (PathVQ’s 𝒟: its training tiles).","224\\times224\\times3"],
+ X:["X — the bag of tiles","The K tiles of one slide.","K\\times224\\times224\\times3"],
+ y:["y — slide label","Mutation present (1) or absent (0), per label.","\\{0,1\\}^J"],
+ z:["z — CLS feature / PathVQ word","z_i: the ViT’s CLS token of tile i, used only as the Stage-0 alignment target. In PathVQ’s Alg. 1, z_k are looked-up words.","D\\times1"],
+ Z:["Z — bag vector","Σ_i a_i 𝐭_i: TAPFM’s weighted average with the tile descriptor in place of the CLS feature. (PathVQ’s Alg. 1 calls its codebook Z.)","SE\\times1","1280"]
+};
+
+const CS = {
+ in:["∈","‘is an element of’ / ‘has shape’. ℝ^{a×b}: real matrices with a rows and b columns."],
+ sum:["Σ  (sum)","Add the terms for every value of the index.",null,null,1],
+ exp:["exp","e to the power."],
+ log:["log","Natural logarithm."],
+ cos:["cos","Cosine similarity ⟨u,v⟩/(‖u‖‖v‖): the lookup score and the reconstruction score."],
+ tanh:["tanh","Hyperbolic tangent: the encoder’s activation."],
+ min:["min","Smallest value over the bag.",null,null,1],
+ max:["max","Largest value.",null,null,1],
+ sigma:["σ  (sigmoid)","1/(1+e^{−s}): predicted probability per label."],
+ lambda:["λ — attention-loss weight","Scales 𝓛_attention in TAL. λ = 1 gives exactly the end-to-end gradient.","\\text{scalar}","1.0"],
+ tau:["τ — temperature","Divides the min-max scaled tile scores before the softmax; the largest/smallest tile-weight ratio is at most e^{1/τ}.","\\text{scalar}","0.1 (repo); TAPFM paper 1"],
+ beta:["β — commitment weight","Weight of the term that pulls the encoder output toward its quantized value (VAR).","\\text{scalar}","0.25"],
+ rho:["ρ — φ mix ratio","φ(h) = (1 − ρ)h + ρ·Conv(h).","\\text{scalar}","0.5 (VAR)"],
+ phi:["φ_s — the learnable residual layer","Applied to the up-sampled words of scale s before they are added and subtracted: ½·identity + ½·3×3 convolution (VAR). Identity at the start.","N\\times d\\to N\\times d","one per scale; 2,320 parameters each"],
+ psi:["ψ — cell embedding","Shared MLP applied to every quantized cell vector: 16 → 256 → GELU → 256.","d\\to E","70,144 parameters"],
+ alpha:["α — patch score","α_{i,p}: score of patch p in tile i, the average attention p receives from the other patches. α^row: the row-reading ablation.","\\text{scalar}"],
+ pi:["π — cell weight","Share of the tile’s total score inside a cell."],
+ theta:["θ — parameters","Learnable weights."],
+ eta:["η — learning rate","Step size of a gradient update.","\\text{scalar}","1e-6 ViT; 1e-5 head and tokenizer (Stage 1); 2e-4 tokenizer (Stage 0)"],
+ mu:["μ — loss weight","μ_rec, μ_vq weight the tokenizer losses.","\\text{scalar}","1, 1"],
+ ell:["ℓ₂ — length normalization","ℓ₂(v) = v/‖v‖: used only to choose words (cosine lookup)."],
+ partial:["∂  (partial derivative)","How much the top quantity changes per unit change of the bottom one."],
+ nabla:["∇  (gradient)","Vector of partial derivatives with respect to the subscripted parameters.",null,null,1],
+ top:["ᵀ  (transpose)","Swap rows and columns."],
+ odot:["⊙  (entry-wise)","Multiply (or square, ⊙2) entry by entry."],
+ otimes:["⊗  (Kronecker product)","𝐏¹ᴰ ⊗ 𝐏¹ᴰ pools the rows and the columns of the grid at once."],
+ circ:["∘  (composition)","Apply one map after the other."],
+ langle:["⟨·,·⟩  (inner product)","Sum of products of matching entries; ⟨·,·⟩_F for matrices (Frobenius)."],
+ approx:["≈","approximately equal"],
+ times:["×","In a shape a×b: a rows and b columns."],
+ cdot:["·","multiplication"],
+ le:["≤","at most"],
+ ne:["≠","not equal"],
+ leftarrow:["←  (assign)","Replace the left side with the right side."],
+ to:["→","maps to / becomes"],
+ Longrightarrow:["⟹","therefore"],
+ checkmark:["✓","checks out"],
+ lfloor:["⌊·⌋","Round down."]
+};
+const CSLIT = [
+ ["\\mathbb{R}",["ℝ","Real numbers. ℝ^{a×b} = real matrices with a rows and b columns."]],
+ ["\\mathcal{L}",["𝓛 — loss","The number training makes small."]],
+ ["\\mathcal{D}",["𝒟 — training tiles","PathVQ’s dataset of tiles."]],
+ ["\\mathcal{R}",["ℛ — reconstruction tiles","Tiles the reconstruction loss is taken on: all tiles in Stage 0, 8 random tiles of the bag in Stage 1."]],
+ ["\\hat{\\mathbf y}",["ŷ — predictions","One predicted probability per label.","J\\times1"]],
+ ["\\hat y",["ŷ — prediction","Predicted probability of the mutation.","\\in(0,1)"]],
+ ["\\tilde a",["ã_i — tile score","1×1 cell of the score pyramid = mean of the tile’s 256 patch scores, before min-max + softmax.","\\text{scalar}"]],
+ ["\\tilde{\\mathbf a}",["ã — tile scores","The K tile scores of the bag.","K\\times1"]]
+];
+const FN = {
+ softmax:["softmax","Exponentiate and divide by the sum: positive numbers summing to 1.","K\\to K"],
+ minmax:["minmax","Rescale to [0, 1]: (v − min v)/(max v − min v), across the tiles of the bag.","K\\to K"],
+ sg:["sg — stop-gradient","Same value; no gradient flows back through it (PyTorch .detach())."],
+ Enc:["Enc — MLP encoder","Linear(1536→1536) → tanh → Linear(1536→16), per patch.","N\\times D\\to N\\times d"],
+ Dec:["Dec — decoder","Linear(16→768) + positions → 3 Transformer blocks → LayerNorm → Linear(768→1536).","N\\times d\\to N\\times D"],
+ LN:["LN (LayerNorm)","Normalize each row to zero mean and unit variance, then a learned scale and shift."],
+ Unfold:["Unfold (im2col)","Lays every 3×3 neighbourhood of the 16×16 grid out as one row (zero padding at the border).","N\\times d\\to N\\times9d"],
+ Conv:["Conv 3×3","3×3 convolution, d → d channels, padding 1."],
+ diag:["diag","The diagonal of a square matrix, as a vector."],
+ argmax:["argmax","Index of the largest entry (per row)."],
+ Block:["Block","Pre-LN Transformer block: x + MHSA(LN x), then + MLP(LN ·)."],
+ GELU:["GELU","Smooth ReLU-like activation."],
+ mean:["mean","Average over all entries."],
+ vec:["vec","Stack all entries into one long vector."],
+ tr:["tr","Trace: sum of the diagonal."],
+ interpolate:["interpolate","Resize a grid (area down, bicubic up)."],
+ lookup:["lookup","Fetch codebook rows by index."]
+};
+
+/* ---------------- prose glossary (auto-underlined everywhere) ---------------- */
+const GL = {
+ wsi:["WSI — whole-slide image","A digital scan of an entire H&E slide; cut into tiles before modelling."],
+ pfm:["PFM — pathology foundation model","A large ViT pretrained by self-supervision on millions of pathology tiles."],
+ vit:["ViT — vision transformer","Cuts an image into patches, embeds them as tokens, runs self-attention layers."],
+ cls:["CLS token","An extra learnable token whose final embedding summarizes the tile. Not used by our classifier."],
+ register:["Register tokens","4 extra learnable tokens in H-Optimus-0 that absorb global attention; skipped in every score."],
+ hopt:["H-Optimus-0","ViT-g/14 PFM by Bioptimus: 1.1 B parameters, D = 1536, 40 blocks, 24 heads, 4 registers.","","the only ViT in this pipeline"],
+ tapfm:["TAPFM","Task Adaptation of Pathology Foundation Models: attention-MIL pooling from the ViT’s own attention + detached dual-loss fine-tuning."],
+ pathvq:["PathVQ","Li et al.: compress all patch tokens with multi-scale vector quantization and a reconstruction decoder."],
+ msvq:["MSVQ — multi-scale VQ","Residual quantization of the 16×16 code map at scales 1×1 … 16×16 with one shared codebook (PathVQ Alg. 1, from VAR)."],
+ vq:["Vector quantization","Replace each vector by the nearest word of a learned codebook, and store only the word’s index."],
+ codebook:["Codebook","The shared table 𝐕 of C = 8192 words of width 16."],
+ st:["Straight-through estimator","Forward uses the quantized value; backward pretends quantization was the identity (VQ-VAE)."],
+ stopgrad:["Stop-gradient","Keep a value but block gradients through it (detach)."],
+ residual:["Residual","What the coarser scales have not explained yet."],
+ decoder:["Decoder","3 Transformer blocks that rebuild the patch tokens from the quantized map. Training only."],
+ encoder:["Encoder","The MLP 1536 → 1536 → 16 before quantization."],
+ kmeans:["k-means","Assign points to the nearest centre, move each centre to the mean of its points, repeat."],
+ deadcode:["Dead word","A codebook word that is never chosen: it gets no gradient and is wasted unless restarted."],
+ ema:["EMA","Exponential moving average: new = decay · old + (1 − decay) · current."],
+ bicubic:["Bicubic interpolation","Cubic-convolution resizing (PyTorch, A = −0.75). A fixed linear map: a matrix."],
+ layernorm:["LayerNorm","Normalize each row to zero mean and unit variance, then a learned scale and shift."],
+ tal:["TAL — task adaptation loss","𝓛_PFM = 𝓛_feature + λ 𝓛_attention, built from detached gradients."],
+ surrogate:["Surrogate loss","A loss whose gradient (not value) is what matters: ⟨x, const⟩ has gradient const · ∂x/∂θ."],
+ adamw:["AdamW","Adam with decoupled weight decay; two moment estimates per parameter."],
+ gradscaler:["GradScaler","Multiplies the loss before backward and divides the gradients after, so tiny fp16 gradients do not underflow."],
+ ckpt:["Gradient checkpointing","Store fewer activations and recompute them in the backward pass: trades compute for memory."],
+ beit:["BEiT v2","Peng et al. 2022: the VQ-KD tokenizer (encoder, cosine VQ, 3-block decoder, cosine reconstruction) that PathVQ’s VQ distillation follows."],
+ var:["VAR","Tian et al. 2024: next-scale prediction. Its multi-scale residual quantizer is PathVQ’s Algorithm 1."],
+ vqvae:["VQ-VAE","van den Oord et al. 2017: vector-quantized autoencoder; introduced the straight-through and commitment losses."],
+ rqvae:["RQ-VAE","Lee et al. 2022: residual quantization with a shared codebook."],
+ fold:["Fold","One of the 5 patient-grouped cross-validation splits. Stage 0 runs separately per fold, on its training slides."],
+ blca:["BLCA","Bladder urothelial carcinoma (TCGA cohort used here)."],
+ fgfr3:["FGFR3","Targetable gene in bladder cancer; the main label of this project."],
+ auc:["AUC","Area under the ROC curve."],
+ mil:["MIL — multiple instance learning","One label per slide, none per tile."],
+ abmil:["ABMIL","Attention-based MIL: learned tile scores, softmax, weighted average, classify."],
+ detach:["Detach","Keep a tensor’s value but cut its gradient connection to what produced it."],
+ backprop:["Backpropagation","Computing gradients by the chain rule, from the loss back to the parameters."],
+ finetune:["Fine-tuning","Continuing to train a pretrained model’s weights on the target task."],
+ softmax:["Softmax","exp, then normalize: positive weights summing to 1."],
+ minmax:["Min-max scaling","Rescale values so the smallest becomes 0 and the largest 1."],
+ sigmoid:["Sigmoid","σ(s) = 1/(1+e^{−s}): squashes a logit into a probability."],
+ bce:["Cross-entropy","−[y log ŷ + (1−y) log(1−ŷ)], here class-weighted and label-smoothed."]
+};
+const TERMS = [
+ ["whole[- ]slide images?","wsi"],["WSIs?","wsi"],["H-Optimus-0","hopt"],["PathVQ’s","pathvq"],["PathVQ","pathvq"],["MSVQ","msvq"],["multi-scale (?:residual )?VQ","msvq"],
+ ["vector quantization","vq"],["VQ-VAE","vqvae"],["RQ-VAE","rqvae"],["codebook","codebook"],["straight-through","st"],["stop-gradient","stopgrad"],
+ ["residuals?","residual"],["decoder","decoder"],["encoder","encoder"],["k-means","kmeans"],["dead[- ]words?","deadcode"],["EMA","ema"],["bicubic","bicubic"],
+ ["LayerNorm","layernorm"],["TAPFM’s","tapfm"],["TAPFM","tapfm"],["TAL","tal"],["task adaptation loss","tal"],["surrogate(?:-loss)?","surrogate"],["AdamW","adamw"],
+ ["GradScaler","gradscaler"],["gradient checkpointing","ckpt"],["BEiT v2’s","beit"],["BEiT v2","beit"],["VAR’s","var"],["VAR","var"],["folds?","fold"],
+ ["registers?","register"],["CLS(?: token)?","cls"],["ViTs?","vit"],["PFMs?","pfm"],["BLCA","blca"],["FGFR3","fgfr3"],["AUCs?","auc"],["ABMIL","abmil"],["MIL","mil"],
+ ["detach(?:ed|ing)?","detach"],["backprop(?:agation)?","backprop"],["fine-tun(?:e|ed|ing)","finetune"],["softmax","softmax"],["min-max","minmax"],["sigmoid","sigmoid"],["cross-entropy","bce"]
+];
+
+/* register everything in TIPS under unique keys */
+Object.entries(LET).forEach(([c,t]) => { if(t) TIPS["L_"+c] = t; });
+Object.entries(CS).forEach(([n,t]) => TIPS["C_"+n] = t);
+CSLIT.forEach(([lit,t],i) => TIPS["CL_"+i] = t);
+Object.entries(FN).forEach(([n,t]) => { if(t) TIPS["F_"+n] = t; });
+Object.entries(GL).forEach(([k,t]) => TIPS["G_"+k] = t);
+
+
+/* ---------------- TeX auto-tagger: wraps every symbol in a tip ---------------- */
+const wrap = (key, inner) => "\\htmlClass{tip tip-"+key+"}{"+inner+"}";
+const macroNames = new Set(Object.keys(macros).map(m => m.slice(1)));
+const RAWARG = new Set(["text","mathrm","begin","end","hat","bar","tilde","operatorname"]);
+function grabScripts(s,i){            // collect following _x / ^x / _{..} raw operands
+  let res=[],j=i;
+  while(j<s.length && (s[j]==="_"||s[j]==="^")){
+    let op=s[j]; j++; while(s[j]===" ") j++;
+    if(s[j]==="{"){ let dep=0,st=j; for(;j<s.length;j++){ if(s[j]==="{")dep++; else if(s[j]==="}"){dep--; if(!dep){j++;break;}} } res.push([op,s.slice(st+1,j-1)]); }
+    else if(s[j]==="\\"){ const m=/^\\([a-zA-Z]+|.)/.exec(s.slice(j)); res.push([op,m[0]]); j+=m[0].length; }
+    else { res.push([op,s[j]]); j++; }
+  }
+  return [res,j];
+}
+const scripts = (arr) => arr.map(([op,b]) => op+"{"+tagTex(b)+"}").join("");
+function tagTex(s){
+  let out="",i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==="\\"){
+      // literal multi-token matches
+      let hit=false;
+      for(let li=0;li<CSLIT.length;li++){
+        const [lit,t,lim]=CSLIT[li];
+        if(s.startsWith(lit,i) && !(/[a-zA-Z]/.test(lit.slice(-1)) && /[a-zA-Z]/.test(s[i+lit.length]||""))){
+          i+=lit.length;
+          if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("CL_"+li, lit+scripts(sc)); }
+          else out+=wrap("CL_"+li, lit);
+          hit=true; break;
+        }
+      }
+      if(hit) continue;
+      const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
+      if(!m){ out+=s.slice(i,i+2); i+=2; continue; }       // \, \; \\ \{ ...
+      const name=m[1]; i+=m[0].length;
+      if(macroNames.has(name)){ out+="\\"+name; continue; }
+      if(name==="mathrm"||name==="operatorname"){
+        if(s[i]==="{"){ const e=s.indexOf("}",i); const word=s.slice(i+1,e); i=e+1;
+          const key=word.replace(/\\/g,"");
+          if(FN[word]) out+=wrap("F_"+key,"\\mathrm{"+word+"}"); else out+="\\mathrm{"+word+"}";
+          continue; }
+      }
+      if(["big","Big","bigg","Bigg","left","right"].includes(name)){
+        out+="\\"+name;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(["frac","tfrac","dfrac"].includes(name)){
+        const ops=[];
+        for(let q=0;q<2;q++){
+          while(s[i]===" ") i++;
+          if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } ops.push(s.slice(st+1,i-1)); }
+          else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); ops.push(mm[0]); i+=mm[0].length; }
+          else { ops.push(s[i]); i++; }
+        }
+        out+="\\"+name+"{"+tagTex(ops[0])+"}{"+tagTex(ops[1])+"}";
+        continue;
+      }
+      if(RAWARG.has(name)){
+        out+="\\"+name;
+        while(s[i]===" "){out+=" ";i++;}
+        if(s[i]==="{"){ let dep=0,st=i; for(;i<s.length;i++){ if(s[i]==="{")dep++; else if(s[i]==="}"){dep--; if(!dep){i++;break;}} } out+=s.slice(st,i); }
+        else if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); out+=mm[0]; i+=mm[0].length; }
+        else if(i<s.length){ out+=s[i]; i++; }
+        continue;
+      }
+      if(CS[name]){
+        const lim=CS[name][4];
+        if(lim){ const [sc,j]=grabScripts(s,i); i=j; out+=wrap("C_"+name,"\\"+name+scripts(sc)); }
+        else out+=wrap("C_"+name,"\\"+name);
+        continue;
+      }
+      out+="\\"+name;
+      if(/^[a-zA-Z]/.test(s[i]||"")) {}  // keep spacing semantics
+      continue;
+    }
+    if(ch==="_"||ch==="^"){
+      out+=ch; i++; while(s[i]===" "){i++;}
+      if(s[i]==="{"){ continue; }                      // braced: inner scanned normally
+      if(i<s.length){
+        let tok;
+        if(s[i]==="\\"){ const mm=/^\\([a-zA-Z]+|.)/.exec(s.slice(i)); tok=mm[0]; }
+        else tok=s[i];
+        i+=tok.length; out+="{"+tagTex(tok)+"}";
+      }
+      continue;
+    }
+    if(/[A-Za-z]/.test(ch)){
+      if(TIPS["L_"+ch]) out+=wrap("L_"+ch,ch); else out+=ch;
+      i++; continue;
+    }
+    out+=ch; i++;
+  }
+  return out;
+}
+
+/* ---------------- boot ---------------- */
+function tagMathInDOM(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest("script,style,nav")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.includes("$")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    n.nodeValue=n.nodeValue.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g,(all,disp,inl)=>
+      disp!==undefined?"$$"+tagTex(disp)+"$$":"$"+tagTex(inl)+"$");
+  });
+}
+function tagGlossary(root){
+  const parts=TERMS.map(([re,k],i)=>"(?<g"+i+">"+re+")");
+  const big=new RegExp("(?<![A-Za-z0-9])(?:"+TERMS.map(([re],i)=>"(?<g"+i+">"+re+")").join("|")+")(?![A-Za-z0-9])","g");
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest(".katex,.tip,script,style,nav,h1,h2,h3,.tag,#tipbox,code,.lab,svg,button,.noglos")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const txt=n.nodeValue; big.lastIndex=0; let m,last=0,frag=null;
+    while((m=big.exec(txt))){
+      let gi=-1; for(let i=0;i<TERMS.length;i++){ if(m.groups["g"+i]!==undefined){gi=i;break;} }
+      if(gi<0||!m[0].length) continue;
+      frag=frag||document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const sp=document.createElement("span"); sp.className="tip g tip-G_"+TERMS[gi][1]; sp.textContent=m[0]; frag.appendChild(sp);
+      last=m.index+m[0].length;
+    }
+    if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag,n); }
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const css=document.createElement("style");
+  css.textContent=`
+  .tip{cursor:help;border-bottom:1px dotted color-mix(in srgb,var(--accent) 55%,transparent)}
+  .tip.g{border-bottom:1px dotted var(--vq);}
+  .katex .tip{border-bottom:none}
+  .katex .tip:hover{background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset;border-radius:2px}
+  .tip.g:hover{background:var(--vq-soft);color:var(--vq);outline:none}
+  #tipbox .r{margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:12.5px}
+  #tipbox .r b{color:#e9a26f}
+  #tipbox{max-width:380px}
+  .legend{font:14px/1.5 system-ui,sans-serif;background:var(--vq-soft);border-left:3px solid var(--vq);padding:10px 14px;border-radius:4px;margin:16px 0}
+  `;
+  document.head.appendChild(css);
+  const lead=document.querySelector(".sub");
+  if(lead){ const d=document.createElement("div"); d.className="legend";
+    d.innerHTML="<b>How to use:</b> move the mouse over (or tap) <u>anything</u>. That includes every symbol inside the equations (<b>K, N, D, d, C, S, α, π, 𝐇, 𝐅, F̂, 𝐕, 𝐏, 𝐔, φ, ψ, λ, τ, ⊗, ᵀ …</b>) and every underlined term in the text (<span class='tip g tip-G_msvq'>MSVQ</span>, <span class='tip g tip-G_st'>straight-through</span>, <span class='tip g tip-G_hopt'>H-Optimus-0</span> …). A popup explains it, shows its <b>shape</b>, and gives the <b>value used in this pipeline</b> where there is one."; lead.after(d); }
+  tagMathInDOM(document.body);
+  renderMathInElement(document.body, {
+    delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],
+    macros, trust:true, strict:false, throwOnError:false
+  });
+  tagGlossary(document.querySelector("main"));
+
+  const box=document.getElementById("tipbox"); let cur=null;
+  function show(el){
+    const key=[...el.classList].find(c=>c.startsWith("tip-"))?.slice(4);
+    const t=TIPS[key]; if(!t) return false;
+    box.innerHTML='<div class="n"></div><div class="d"></div>';
+    box.querySelector(".n").textContent=t[0];
+    box.querySelector(".d").textContent=t[1];
+    if(t[2]){ const s=document.createElement("div"); s.className="dim"; s.innerHTML="shape / size: <span></span>"; box.appendChild(s);
+      try{ katex.render(t[2],s.querySelector("span"),{throwOnError:false}); }catch(_){ s.querySelector("span").textContent=t[2]; } }
+    if(t[3]){ const r=document.createElement("div"); r.className="r"; r.innerHTML="<b>In this pipeline:</b> "; r.appendChild(document.createTextNode(t[3])); box.appendChild(r); }
+    box.classList.add("on");
+    const r=el.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    const x=Math.min(Math.max(8,r.left+r.width/2-bw/2),innerWidth-bw-8);
+    let y=r.top-bh-10; if(y<8) y=r.bottom+10;
+    box.style.left=x+"px"; box.style.top=y+"px"; cur=el; return true;
+  }
+  document.addEventListener("mouseover",e=>{
+    const el=e.target.closest&&e.target.closest(".tip");
+    if(!el){ box.classList.remove("on"); cur=null; return; }
+    if(el!==cur) show(el);
+  });
+  document.addEventListener("click",e=>{ const el=e.target.closest&&e.target.closest(".tip"); if(el) show(el); else box.classList.remove("on"); });
+  document.addEventListener("scroll",()=>box.classList.remove("on"),{passive:true});
+});
+</script>
+</body>
+</html>
