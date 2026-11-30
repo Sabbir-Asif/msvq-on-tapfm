@@ -49,8 +49,21 @@ $PY aggregate_cv.py --cv_dir /home/iit-du/tapfm_results/blca_hopt_cv    # TAPFM 
 
 ## 6. Inference on its own (optional)
 
-Redoes only the inference step of the trained folds, e.g. with per-tile scores for heatmaps:
+Needs the trained folds' checkpoints (`<CV_OUT>/fold<f>/checkpoint_*.pth`, `CV_OUT` defaults to
+`/home/iit-du/tapfm_results/blca_hopt_msvq_cv`). For each fold it predicts val and test with every checkpoint, picks
+the best on val AUC, and then runs `aggregate_cv.py`. `run_cv_blca.sh` already does this after training; use this to redo it.
 
 ```bash
-bash run_inference_blca.sh --save_scores         # FOLDS=0 for one fold
+bash run_inference_blca.sh                                    # all five folds
+FOLDS=0 bash run_inference_blca.sh                            # one fold
+FOLDS=0 bash run_inference_blca.sh --save_scores              # also per-tile scores, for heatmaps
+FOLDS=0 nohup bash run_inference_blca.sh > inf_fold0.log 2>&1 &    # in the background
+CV_OUT=/home/iit-du/tapfm_results/msvq_smoke bash run_inference_blca.sh   # another results folder
 ```
+
+Arguments after the script name go to `tapfm/inference_blca.py`, e.g. `--k 1024` (tiles per slide, default 512),
+`--sets test` (default `val test`).
+
+Outputs, in `<CV_OUT>/fold<f>/inference/`: `summary.json` (val and test metrics of every checkpoint, and the
+val-selected one), `predictions_{val,test}_epoch<NNN>.csv`, `predictions_test_best.csv`, and with `--save_scores`
+`scores_{val,test}_epoch<NNN>.npz`. The log is `<CV_OUT>/fold<f>.inference.log`.
