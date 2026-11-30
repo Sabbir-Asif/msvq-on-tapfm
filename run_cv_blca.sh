@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# TAPFM-MSVQ on TCGA-BLCA (FGFR3): 5-fold patient-grouped cross-validation. The only run script.
+# TAPFM-MSVQ on TCGA-BLCA (FGFR3): 5-fold patient-grouped cross-validation, the experiment's run script
+# (run_inference_blca.sh redoes only the inference step).
 # Per fold: Stage 0 (pretrain_msvq.py; skipped if <fold>/msvq/msvq_stage0.pth exists), Stage 1 (training_tapfm.py),
 # then inference_blca.py (checkpoint picked on val AUC, its test AUC reported); at the end aggregate_cv.py.
 # Usage: bash run_cv_blca.sh [extra Stage-1 args]       e.g.  FOLDS="0 1" bash run_cv_blca.sh --k_per_gpu 40
 # Env: FOLDS (default "0 1 2 3 4"), TARGETS (default FGFR3_Binary), CV_OUT (output root),
 #      STAGE0_ARGS (extra Stage-0 args, e.g. "--patch_score row"),
-#      SMOKE=1: a short check of the three stages on fold 0 (4 / 10 / 3 slides) in .../msvq_smoke (README.md, Checks)
+#      SMOKE=1: a short check of the three stages on fold 0 (4 / 10 / 3 slides) in .../msvq_smoke, which is cleared
+#      first so the check can be rerun (README.md, Checks)
 # Re-running resumes: finished folds (inference/summary.json present) are skipped, interrupted stages resume.
 # Outputs go to the internal ext4 disk: the data disk is FAT32 (4 GB file limit) and a ViT checkpoint is ~7 GB.
 set -euo pipefail
@@ -23,6 +25,7 @@ INF_ARGS=""
 if [ "${SMOKE:-0}" = 1 ]; then
     FOLDS=0
     CV_OUT=$RESULTS/msvq_smoke
+    rm -rf "$CV_OUT"
     PRE_ARGS="$PRE_ARGS --max_slides 4 --epochs 3"
     TRAIN_ARGS="--max_slides 10 --nepochs 1 --save_freq 1"
     INF_ARGS="--max_slides 3 --save_scores"

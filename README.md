@@ -112,9 +112,9 @@ Built by `prepare_blca_data.py` from `/run/media/iit-du/DISK_SSD_1T/pathology_im
 
 ## Checks for the first runs (spec §11)
 
-`SMOKE=1 bash run_cv_blca.sh` (quickstart step 2) runs fold 0's three stages on a few slides. It writes to
-`/home/iit-du/tapfm_results/msvq_smoke/`: the logs `fold0.stage0.log`, `fold0.train.log` and `fold0.inference.log`,
-and the outputs under `fold0/`.
+`SMOKE=1 bash run_cv_blca.sh` (quickstart step 2) runs fold 0's three stages on a few slides. It clears and then
+writes `/home/iit-du/tapfm_results/msvq_smoke/`: the logs `fold0.stage0.log`, `fold0.train.log` and
+`fold0.inference.log`, and the outputs under `fold0/`.
 
 - **Tests:** `41 passed`. If `test_backbone_forward_matches_timm_and_attention_reference` fails, the environment's
   timm runs the ViT forward differently from timm 1.0.31, which `msvq.py` follows: stop and report it.
